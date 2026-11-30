@@ -35,7 +35,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tb:disabled{opacity:.35}
 .sep{flex:1}
 #zoomBtn{min-width:64px;color:var(--muted);font-variant-numeric:tabular-nums}
-#brand{font-weight:600;letter-spacing:.3px}
+#brand{font-weight:600;letter-spacing:.3px;margin-right:6px}
+#tabs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;height:36px;max-width:190px;border-radius:9px;padding-left:12px;color:var(--muted);background:transparent;cursor:pointer;border:1px solid transparent}
+.tab.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
+.tab .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab .tx{width:32px;height:34px;flex:none;font-size:18px;color:var(--muted);border-radius:8px}
+.tab .tx:active{background:var(--line)}
+.tab-add{flex:none;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.tab-add:active{background:var(--panel2)}
 
 /* ---------- options d'outil ---------- */
 #opts{position:fixed;top:calc(52px + var(--safe-t));left:calc(64px + var(--safe-l));right:0;height:44px;padding:0 12px;display:flex;align-items:center;gap:16px;
@@ -137,8 +146,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #toast.show{opacity:1;transform:translateX(-50%)}
 input[type=file]{display:none}
 
+@media (max-width:1100px){ #brand{display:none} }
 @media (max-width:700px){
-  #brand{display:none}
   #layers{width:min(290px,calc(100% - 80px))}
 }
 </style>
@@ -182,7 +191,7 @@ input[type=file]{display:none}
 <header id="top">
   <button class="tb" id="menuBtn" title="Menu"><svg><use href="#i-menu"/></svg></button>
   <span id="brand">Atelier</span>
-  <span class="sep"></span>
+  <div id="tabs"></div>
   <button class="tb" id="undoBtn" title="Annuler (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
   <button class="tb" id="redoBtn" title="Rétablir (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
   <button class="tb" id="zoomBtn" title="Ajuster à l'écran">100 %</button>
@@ -276,7 +285,7 @@ input[type=file]{display:none}
   <div class="dlg">
     <h2>Nouveau dessin</h2>
     <div class="fmt" id="fmtList"></div>
-    <p style="margin-top:14px">Le dessin en cours est remplacé. Pensez à l'enregistrer avant si besoin.</p>
+    <p style="margin-top:14px">Le dessin s'ouvre dans un nouvel onglet ; les autres restent ouverts.</p>
     <div class="row"><button class="btn" data-close>Annuler</button><button class="btn primary" id="newOk">Créer</button></div>
   </div>
 </div>
@@ -307,16 +316,21 @@ const MAX_UNDO = 40;
 
 /* ---------- état ---------- */
 const S = {
-  W: 1240, H: 1754,
-  layers: [],            // du bas vers le haut
-  active: null,
   tool: 'brush',
   color: '#1f2a44',
-  view: { x: 0, y: 0, s: 1 },
   penOnly: false,
-  undo: [], redo: [],
-  dirty: false,
 };
+/* Chaque onglet est un document. Les propriétés de document de S (S.W, S.layers…)
+   pointent vers le document de l'onglet actif. */
+const DOC_KEYS = ['W', 'H', 'layers', 'active', 'undo', 'redo', 'view', 'dirty'];
+const newDocId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function blankDoc(name) {
+  return { id: newDocId(), name, W: 1240, H: 1754, layers: [], active: null, undo: [], redo: [],
+           view: { x: 0, y: 0, s: 1 }, dirty: false, loaded: true, lastUsed: Date.now() };
+}
+let docs = [];                 // onglets, dans l'ordre affiché
+let cur = blankDoc('Dessin 1'); // document actif
+for (const k of DOC_KEYS) Object.defineProperty(S, k, { get: () => cur[k], set: v => { cur[k] = v; } });
 const TOOLS = {
   brush:  { name: 'Pinceau',    size: 14,  opacity: 1,    hardness: 0.65, smooth: 0.35, pSize: true,  pOp: false, spacing: 0.08 },
   pencil: { name: 'Crayon',     size: 4,   opacity: 0.85, smooth: 0.2,  pSize: true,  pOp: true,  spacing: 0.12 },
@@ -433,7 +447,7 @@ function renderLayers() {
   $('#lyDel').disabled = S.layers.length <= 1;
 }
 function drawThumb(L) {
-  if (!L.thumb) return;
+  if (!L.thumb || !L.canvas.width) return;
   const t = L.thumb, r = Math.min(104 / S.W, 104 / S.H);
   t.width = Math.max(1, Math.round(S.W * r)); t.height = Math.max(1, Math.round(S.H * r));
   const c = t.getContext('2d');
@@ -1240,12 +1254,13 @@ function openNewDlg() {
   $('#newDlg').classList.add('open');
 }
 let newFromImage = false;
-$('#newOk').onclick = () => {
+$('#newOk').onclick = async () => {
   const f = FORMATS[fmtSel];
   $('#newDlg').classList.remove('open');
   if (f.img) { newFromImage = true; $('#fileImg').click(); return; }
   let w = f.w, h = f.h;
   if (!w) { const r = window.screen; const dpr = Math.min(2, window.devicePixelRatio || 1); w = Math.round(Math.max(r.width, r.height) * dpr); h = Math.round(Math.min(r.width, r.height) * dpr); if (innerHeight > innerWidth) [w, h] = [h, w]; }
+  await newTab();
   newDocument(w, h);
 };
 function newDocument(w, h, withDefault = true) {
@@ -1278,6 +1293,7 @@ async function importTemplate(file) {
   if (newFromImage) {
     newFromImage = false;
     const k = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+    await newTab(baseName(file.name));
     newDocument(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k));
   }
   const L = newLayer('Modèle', { opacity: 0.6, locked: true });
@@ -1313,26 +1329,131 @@ const DB = {
   },
   async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('docs', 'readwrite'); t.objectStore('docs').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); },
   async get(k) { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('docs').objectStore('docs').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async del(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('docs', 'readwrite'); t.objectStore('docs').delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); },
 };
 const toBlob = c => new Promise(res => c.toBlob(res, 'image/png'));
-let saveTimer = null, saving = false;
+let saveTimer = null;
 function markDirty() { S.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 1500); }
-async function serialize(asDataUrl) {
+async function serialize(d, asDataUrl) {
   const layers = [];
-  for (const L of S.layers) {
+  for (const L of d.layers) {
     const meta = { name: L.name, visible: L.visible, opacity: L.opacity, locked: L.locked, blend: L.blend };
     meta.png = asDataUrl ? L.canvas.toDataURL('image/png') : await toBlob(L.canvas);
     layers.push(meta);
   }
-  return { app: 'atelier', v: 1, W: S.W, H: S.H, active: S.layers.indexOf(S.active), layers };
+  return { app: 'atelier', v: 1, name: d.name, W: d.W, H: d.H, active: d.layers.indexOf(d.active), layers };
+}
+// enregistre un document dans la tablette (une sauvegarde à la fois par document)
+async function saveDoc(d) {
+  if (!d.loaded || !docs.includes(d)) return;
+  if (d.saving) { await d.saving; if (!d.dirty) return; }
+  d.dirty = false;
+  d.saving = (async () => {
+    try { await DB.put('doc:' + d.id, await serialize(d, false)); }
+    catch (err) { d.dirty = true; console.warn('Sauvegarde impossible', err); }
+  })();
+  await d.saving; d.saving = null;
 }
 async function autosave() {
   if (ST) { saveTimer = setTimeout(autosave, 1000); return; }
-  if (saving) { saveTimer = setTimeout(autosave, 800); return; }
-  saving = true;
-  try { await DB.put('current', await serialize(false)); S.dirty = false; }
-  catch (err) { console.warn('Sauvegarde auto impossible', err); }
-  finally { saving = false; }
+  await saveDoc(cur); saveTabs();
+}
+function saveTabs() {
+  DB.put('tabs', { list: docs.map(d => ({ id: d.id, name: d.name })), active: cur.id }).catch(() => {});
+}
+
+/* =====================================================================
+   ONGLETS
+   ===================================================================== */
+const MAX_LOADED = 3;   // documents gardés en mémoire ; les autres sont relus depuis la tablette
+const baseName = n => (n || '').replace(/\.[^.]+$/, '').slice(0, 40) || null;
+function nextDocName() {
+  let n = 1; const names = new Set(docs.map(d => d.name));
+  while (names.has('Dessin ' + n)) n++;
+  return 'Dessin ' + n;
+}
+// affiche le document actif (calques, historique, vue)
+function showDoc() {
+  stage.style.width = S.W + 'px'; stage.style.height = S.H + 'px';
+  resizeWorkCanvases(); rebuildStage(); renderLayers(); updateUndoBtns();
+  applyView(); renderTabs();
+}
+let switching = false;
+async function activateDoc(d) {
+  if (d === cur || switching) return;
+  switching = true;
+  try {
+    cancelStroke(); closePops();
+    clearTimeout(saveTimer);
+    const prev = cur;
+    prev.view = { ...prev.view };
+    cur = d; d.lastUsed = Date.now();
+    if (!d.loaded) {
+      const data = await DB.get('doc:' + d.id).catch(() => null);
+      if (data && data.layers && data.layers.length) await restore(data);
+      else newDocument(1240, 1754);
+      d.loaded = true; d.dirty = false;
+    }
+    showDoc(); saveTabs();
+    if (prev.dirty) await saveDoc(prev);
+    // libérer la mémoire des onglets les moins récents
+    const others = docs.filter(x => x.loaded && x !== cur).sort((a, b) => b.lastUsed - a.lastUsed);
+    for (const x of others.slice(MAX_LOADED - 1)) {
+      if (x.dirty) await saveDoc(x);
+      if (x !== cur && !x.dirty) unloadDoc(x);
+    }
+  } finally { switching = false; }
+}
+function unloadDoc(d) {
+  for (const L of d.layers) { L.canvas.width = L.canvas.height = 0; }
+  d.layers = []; d.undo = []; d.redo = []; d.active = null; d.loaded = false;
+}
+async function newTab(name) {
+  const d = blankDoc(name || nextDocName());
+  docs.splice(docs.indexOf(cur) + 1, 0, d);
+  await activateDoc(d);
+  return d;
+}
+async function closeTab(d) {
+  const ok = await ask('Fermer l’onglet', `« ${d.name} » sera retiré de la tablette. Pensez à l'enregistrer ou l'exporter avant si vous voulez le garder.`);
+  if (!ok) return;
+  const i = docs.indexOf(d);
+  d.dirty = false;   // inutile de l'enregistrer : il va être supprimé
+  if (d === cur) {
+    const next = docs[i + 1] || docs[i - 1];
+    if (next) await activateDoc(next);
+    else { await newTab(); newDocument(1240, 1754); }
+  }
+  docs.splice(docs.indexOf(d), 1);
+  if (d.loaded) unloadDoc(d);
+  d.dirty = false;
+  DB.del('doc:' + d.id).catch(() => {});
+  renderTabs(); saveTabs();
+}
+async function renameTab(d) {
+  const v = await ask('Renommer le dessin', '', d.name);
+  if (v != null && v.trim()) { d.name = v.trim().slice(0, 40); renderTabs(); saveTabs(); if (d.loaded) { d.dirty = true; if (d === cur) markDirty(); } }
+}
+function renderTabs() {
+  const bar = $('#tabs'); bar.innerHTML = '';
+  for (const d of docs) {
+    const t = document.createElement('div');
+    t.className = 'tab' + (d === cur ? ' on' : '');
+    t.innerHTML = '<span class="tn"></span><button class="tx" title="Fermer">×</button>';
+    t.firstChild.textContent = d.name;
+    t.onclick = () => activateDoc(d);
+    t.firstChild.addEventListener('pointerup', () => {   // double-tape = renommer
+      const now = Date.now();
+      if (d === cur && now - (d.lastTap || 0) < 400) { d.lastTap = 0; renameTab(d); } else d.lastTap = now;
+    });
+    t.lastChild.onclick = e => { e.stopPropagation(); closeTab(d); };
+    bar.appendChild(t);
+  }
+  const add = document.createElement('button');
+  add.className = 'tab-add'; add.title = 'Nouveau dessin'; add.innerHTML = '<svg><use href="#i-plus"/></svg>';
+  add.onclick = openNewDlg;
+  bar.appendChild(add);
+  bar.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 async function restore(data) {
   newDocument(data.W, data.H, false);
@@ -1347,6 +1468,7 @@ async function restore(data) {
   S.active = S.layers[clamp(data.active ?? S.layers.length - 1, 0, S.layers.length - 1)];
   rebuildStage(); renderLayers(); fitView();
 }
+const safeName = () => (cur.name || 'dessin').replace(/[\\/:*?"<>|]+/g, '_');
 async function shareOrDownload(blob, filename) {
   const file = new File([blob], filename, { type: blob.type });
   if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1361,12 +1483,12 @@ async function shareOrDownload(blob, filename) {
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', 'h');
 async function exportPng() {
   const blob = await toBlob(composite(true));
-  shareOrDownload(blob, `dessin_${stamp()}.png`);
+  shareOrDownload(blob, `${safeName()}_${stamp()}.png`);
 }
 async function saveProject() {
   toast('Préparation du projet…');
-  const data = await serialize(true);
-  shareOrDownload(new Blob([JSON.stringify(data)], { type: 'application/json' }), `dessin_${stamp()}.atelier`);
+  const data = await serialize(cur, true);
+  shareOrDownload(new Blob([JSON.stringify(data)], { type: 'application/json' }), `${safeName()}_${stamp()}.atelier`);
 }
 $('#fileProj').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -1374,7 +1496,8 @@ $('#fileProj').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await f.text());
     if (data.app !== 'atelier' || !Array.isArray(data.layers)) throw new Error();
-    await restore(data); markDirty(); toast('Projet ouvert');
+    await newTab(data.name || baseName(f.name));
+    await restore(data); markDirty(); toast('Projet ouvert dans un nouvel onglet');
   } catch { toast("Ce fichier n'est pas un projet Atelier valide"); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.dirty) autosave(); });
@@ -1388,10 +1511,21 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.d
   setTool(LS.get('tool', 'brush'));
   setPenOnly(LS.get('penOnly', false));
   updateUndoBtns();
-  let restored = false;
-  try { const d = await DB.get('current'); if (d && d.layers && d.layers.length) { await restore(d); restored = true; } }
-  catch (err) { console.warn('Restauration impossible', err); }
-  if (!restored) newDocument(1240, 1754);
+  // onglets enregistrés ; sinon reprise de l'ancien dessin unique (version 1)
+  let meta = null;
+  try { meta = await DB.get('tabs'); } catch (err) { console.warn('Lecture des onglets impossible', err); }
+  if (meta && meta.list && meta.list.length) {
+    docs = meta.list.map(m => Object.assign(blankDoc(m.name), { id: m.id, loaded: false }));
+    await activateDoc(docs.find(d => d.id === meta.active) || docs[0]);
+  } else {
+    const first = blankDoc('Dessin 1');
+    docs = [first]; cur = first;
+    let old = null;
+    try { old = await DB.get('current'); } catch {}
+    if (old && old.layers && old.layers.length) { await restore(old); markDirty(); }
+    else newDocument(1240, 1754);
+    showDoc();
+  }
   syncSliders();
   if (window.innerWidth < 900) { $('#layers').classList.add('hidden'); $('#layersBtn').classList.remove('on'); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

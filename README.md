@@ -6,6 +6,7 @@ Application web (PWA) de dessin, sans installation ni dépendance : `index.html`
 - **Calques** : ajouter, dupliquer, monter/descendre, fusionner vers le bas, vider, supprimer, masquer, verrouiller, opacité, mode de fusion, renommer (double-tape sur le nom).
 - **Outils** : pinceau, crayon (grain), aérographe, fondu (estompe), gomme, remplissage (tient compte des contours de tous les calques), pipette, main. Pression du stylet gérée.
 - **Modèle** : import d'une image (bouton image en haut, menu, coller ou glisser-déposer) → calque « Modèle » verrouillé à 60 %, avec un calque de dessin au-dessus. « Nouveau dessin → Depuis une image » crée la feuille à la taille du modèle.
+- **Onglets** : plusieurs dessins ouverts en même temps (barre du haut). `+` = nouveau dessin, tape = changer, double-tape sur l'onglet actif = renommer, `×` = fermer (supprime le dessin de la tablette). Ouvrir un projet `.atelier` l'ouvre dans un nouvel onglet. Les 3 onglets les plus récents restent en mémoire ; les autres sont relus depuis la tablette (leur historique d'annulation est alors perdu).
 - **Grille** : bouton grille en haut (ou touche `#`) → taille de case, lignes repères toutes les N cases, opacité, couleur. Simple guide à l'écran, jamais exportée.
 - **Gestes** : stylet détecté → les doigts déplacent / zooment ; tape à 2 doigts = annuler, 3 doigts = rétablir.
 - **Sauvegarde** : automatique dans la tablette (IndexedDB) ; projet `.atelier` (calques conservés) ; export PNG.
