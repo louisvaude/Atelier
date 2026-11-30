@@ -59,6 +59,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #opts .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
 #opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 #toolName{font-weight:600;color:var(--text)}
+.texBtn{flex:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 3px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.texBtn canvas{width:26px;height:26px;border-radius:6px}
+#texPop{top:calc(var(--headH) + var(--optsH) + 4px);left:calc(var(--toolsW) + 8px + var(--safe-l));width:min(400px,calc(100vw - var(--toolsW) - 16px));
+  max-height:calc(100% - var(--headH) - var(--optsH) - 16px);overflow-y:auto;padding:12px}
+#texPop .texHead{font-size:13px;color:var(--muted);font-weight:600;margin:0 2px 8px}
+#texPop p{margin:10px 2px 0;font-size:12px;color:var(--muted)}
+#texGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+#texGrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:12px}
+#texGrid button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#texGrid canvas{width:100%;aspect-ratio:1;border-radius:6px}
 #layerChipBtn{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;
   background:var(--panel2);border:1px solid var(--line);color:var(--text);max-width:200px}
 #layerChipBtn svg{width:16px;height:16px;color:var(--accent);flex:none}
@@ -212,7 +222,8 @@ input[type=file]{display:none}
   <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15.5 4.5l5 5-9.5 9.5H6l-3-3 12.5-11.5z"/><path d="M9 9l6 6M11 19h10"/></symbol>
   <symbol id="i-fill" viewBox="0 0 24 24"><path d="M11 3l8 8-7 7-8-8z"/><path d="M4 10h15"/><path d="M20.5 15s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z"/></symbol>
   <symbol id="i-pick" viewBox="0 0 24 24"><path d="M14.5 6.5l3 3M19 3.5a2.1 2.1 0 0 1 1.5 3.6l-2.4 2.4-3.6-3.6 2.4-2.4c.6-.6 1.3-.9 2.1-.9z"/><path d="M15.6 8.4L6 18l-2.5 2.5M6 18l-1-1"/></symbol>
-  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 10a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7h-1c-2.5 0-4-1-5.5-3L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14"/></symbol>
+  <symbol id="i-texture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9l6-6M3 15l12-12M3 21L21 3M9 21l12-12M15 21l6-6"/></symbol>
+  <symbol id="i-hand"viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 10a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7h-1c-2.5 0-4-1-5.5-3L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
@@ -255,6 +266,7 @@ input[type=file]{display:none}
   <button class="tool" data-tool="brush" title="Pinceau (B)"><svg><use href="#i-brush"/></svg></button>
   <button class="tool" data-tool="pencil" title="Crayon (P)"><svg><use href="#i-pencil"/></svg></button>
   <button class="tool" data-tool="air" title="Aérographe (A)"><svg><use href="#i-air"/></svg></button>
+  <button class="tool" data-tool="texture" title="Texture (T)"><svg><use href="#i-texture"/></svg></button>
   <button class="tool" data-tool="smudge" title="Fondu / estompe (S)"><svg><use href="#i-smudge"/></svg></button>
   <button class="tool" data-tool="eraser" title="Gomme (E)"><svg><use href="#i-eraser"/></svg></button>
   <button class="tool" data-tool="fill" title="Remplissage (G)"><svg><use href="#i-fill"/></svg></button>
@@ -321,6 +333,12 @@ input[type=file]{display:none}
   <div class="sw" id="palette"></div>
   <div class="poprow">Récentes</div>
   <div class="sw" id="recent"></div>
+</div>
+
+<div class="pop" id="texPop">
+  <div class="texHead">Textures</div>
+  <div id="texGrid"></div>
+  <p>La texture prend la couleur choisie. Réglez sa taille avec « Échelle ».</p>
 </div>
 
 <div class="pop" id="gridPop">
@@ -404,7 +422,8 @@ const TOOLS = {
   air:    { name: 'Aérographe', size: 80,  opacity: 0.35, smooth: 0.3,  pSize: false, pOp: true,  spacing: 0.06, flow: 0.06 },
   smudge: { name: 'Fondu',      size: 40,  opacity: 0.6,  smooth: 0.3,  pSize: true,  spacing: 0.1 },
   eraser: { name: 'Gomme',      size: 30,  opacity: 1,    hardness: 0.8, smooth: 0.25, pSize: true,  pOp: false, spacing: 0.08 },
-  fill:   { name: 'Remplissage', tolerance: 40, allLayers: true },
+  texture:{ name: 'Texture',    size: 60,  opacity: 1,    hardness: 0.6, smooth: 0.3,  pSize: true,  pOp: false, spacing: 0.08, tex: 'papier', scale: 1 },
+  fill:   { name: 'Remplissage', tolerance: 40, allLayers: true, useTex: false },
   pick:   { name: 'Pipette' },
   hand:   { name: 'Déplacer la vue' },
 };
@@ -812,12 +831,87 @@ function pencilTips(color) {
    ===================================================================== */
 const strokeCv = mkCanvas(1, 1), strokeCtx = strokeCv.getContext('2d');
 const backupCv = mkCanvas(1, 1), backupCtx = backupCv.getContext('2d');
+const maskCv = mkCanvas(1, 1), maskCtx = maskCv.getContext('2d');   // forme du trait texturé
 let smudgeBuf = null, smudgeTmp = null;
 let ST = null; // trait en cours
 
 function resizeWorkCanvases() {
   strokeCv.width = S.W; strokeCv.height = S.H;
   backupCv.width = S.W; backupCv.height = S.H;
+  maskCv.width = S.W; maskCv.height = S.H;
+}
+
+/* =====================================================================
+   TEXTURES (générées dans l'app : identiques à chaque ouverture, hors ligne)
+   Chaque texture est un motif raccordable de 128 px : une carte d'opacité
+   teintée avec la couleur choisie.
+   ===================================================================== */
+const TEX_N = 128, TAU = Math.PI * 2;
+function rng(seed) {   // aléatoire reproductible
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const smooth01 = (e0, e1, v) => { const t = clamp((v - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+// distance à la ligne la plus proche pour un motif de période p (p divise 128 → raccord parfait)
+const lineAlpha = (v, p, w) => { const d = ((v % p) + p) % p; return 1 - smooth01(w / 2, w / 2 + 1.2, Math.min(d, p - d)); };
+const TEXTURES = [
+  { id: 'papier', n: 'Papier', gen(r) { return (x, y) => 0.25 + 0.75 * r() ** 1.6; } },
+  { id: 'toile', n: 'Toile', gen(r) { return (x, y) => {
+      const horiz = ((x >> 3) + (y >> 3)) % 2 === 0;
+      const s = Math.sin(Math.PI * ((horiz ? y : x) % 8 + 0.5) / 8);
+      return 0.2 + 0.8 * s * (0.8 + 0.2 * r()); }; } },
+  { id: 'hachures', n: 'Hachures', gen() { return (x, y) => lineAlpha(x + y, 16, 3); } },
+  { id: 'croisees', n: 'Hachures croisées', gen() { return (x, y) => Math.max(lineAlpha(x + y, 16, 2.5), lineAlpha(x - y, 16, 2.5)); } },
+  { id: 'points', n: 'Trame de points', gen() { return (x, y) => {
+      const dx = (x % 16) - 7.5, dy = (y % 16) - 7.5;
+      return 1 - smooth01(3.5, 4.8, Math.hypot(dx, dy)); }; } },
+  { id: 'pointille', n: 'Pointillé', gen(r) { return () => (r() < 0.1 ? 0.6 + 0.4 * r() : 0); } },
+  { id: 'craie', n: 'Craie', gen(r) {
+      const row = Array.from({ length: TEX_N }, () => r());
+      return (x, y) => { const v = row[y] * 0.55 + r() * 0.45; return v > 0.45 ? 0.55 + 0.45 * r() : 0.08 * r(); }; } },
+  { id: 'briques', n: 'Briques', gen(r) { return (x, y) => {
+      const rowI = y >> 4, xx = (x + (rowI % 2) * 16) % 32, yy = y % 16;
+      const mortar = yy < 2 || xx < 2;
+      return mortar ? 0.95 : 0.12 + 0.12 * r(); }; } },
+  { id: 'bois', n: 'Bois', gen(r) { return (x, y) => {
+      const v = Math.sin(TAU * (y / TEX_N * 8 + 0.12 * Math.sin(TAU * x / TEX_N * 2) + 0.04 * Math.sin(TAU * x / TEX_N * 5)));
+      return 0.25 + 0.6 * ((v * 0.5 + 0.5) ** 4) + 0.15 * r(); }; } },
+  { id: 'vagues', n: 'Vagues', gen() { return (x, y) => lineAlpha(y + 4 * Math.sin(TAU * x / TEX_N * 4), 16, 3); } },
+  { id: 'damier', n: 'Damier', gen() { return (x, y) => (((x >> 4) + (y >> 4)) % 2 ? 0.9 : 0.1); } },
+  { id: 'ecailles', n: 'Écailles', gen() { return (x, y) => {
+      // arcs de cercle décalés d'une rangée à l'autre
+      const rowI = y >> 4, xx = ((x + (rowI % 2) * 8) % 16) - 7.5, yy = (y % 16) - 15.5;
+      return 1 - smooth01(0.8, 2, Math.abs(Math.hypot(xx, yy) - 9)); }; } },
+];
+const texTiles = new Map(), texTint = new Map();
+function texTile(id) {
+  if (texTiles.has(id)) return texTiles.get(id);
+  const t = TEXTURES.find(x => x.id === id) || TEXTURES[0];
+  const c = mkCanvas(TEX_N, TEX_N), g = c.getContext('2d'), im = g.createImageData(TEX_N, TEX_N);
+  const f = t.gen(rng([...t.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)));
+  for (let y = 0; y < TEX_N; y++) for (let x = 0; x < TEX_N; x++) {
+    const i = (y * TEX_N + x) * 4;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
+    im.data[i + 3] = clamp(f(x, y), 0, 1) * 255;
+  }
+  g.putImageData(im, 0, 0);
+  texTiles.set(id, c);
+  return c;
+}
+function tintedTile(id, color) {
+  const key = id + color;
+  if (texTint.has(key)) return texTint.get(key);
+  const c = mkCanvas(TEX_N, TEX_N), g = c.getContext('2d');
+  g.fillStyle = color; g.fillRect(0, 0, TEX_N, TEX_N);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(texTile(id), 0, 0);
+  if (texTint.size > 40) texTint.clear();
+  texTint.set(key, c);
+  return c;
+}
+// motif aligné sur la feuille : (ox, oy) = position du canvas cible dans la feuille
+function texPattern(ctx, id, color, scale, ox = 0, oy = 0) {
+  const p = ctx.createPattern(tintedTile(id, color), 'repeat');
+  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(scale));
+  return p;
 }
 
 function canPaint(L) {
@@ -834,7 +928,11 @@ function beginStroke(p) {
   backupCtx.drawImage(L.canvas, 0, 0);
   ST = { L, T, tool: S.tool, last: null, sm: { x: p.x, y: p.y, p: p.p }, rest: 0,
          minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-  if (S.tool === 'brush' || S.tool === 'pencil' || S.tool === 'air') {
+  if (S.tool === 'texture') {
+    maskCtx.clearRect(0, 0, S.W, S.H);
+    ST.pattern = texPattern(strokeCtx, T.tex, S.color, T.scale);
+  }
+  if (S.tool === 'brush' || S.tool === 'pencil' || S.tool === 'air' || S.tool === 'texture') {
     strokeCtx.clearRect(0, 0, S.W, S.H);
     strokeCv.style.opacity = T.opacity * L.opacity;
     strokeCv.style.mixBlendMode = L.blend === 'source-over' ? 'normal' : L.blend;
@@ -848,7 +946,7 @@ function beginStroke(p) {
     g.drawImage(L.canvas, p.x - D / 2, p.y - D / 2, D, D, 0, 0, D, D);
   }
   ST.tip = S.tool === 'pencil' ? pencilTips(S.color)
-         : S.tool === 'eraser' ? softTip('#000000', T.hardness)
+         : S.tool === 'eraser' || S.tool === 'texture' ? softTip('#000000', T.hardness)
          : S.tool === 'air' ? softTip(S.color, 0)
          : S.tool === 'smudge' ? softTip('#000000', 0.3)
          : softTip(S.color, T.hardness);
@@ -864,7 +962,7 @@ function addPoint(raw, final = false) {
   // stabilisation légère (lissage exponentiel)
   sm.x += (raw.x - sm.x) * (1 - k); sm.y += (raw.y - sm.y) * (1 - k); sm.p += (raw.p - sm.p) * 0.5;
   const pt = { x: sm.x, y: sm.y, p: sm.p };
-  if (!ST.last) { dab(pt); ST.last = pt; ST.rest = Math.max(0.6, sizeFor(pt.p) * T.spacing); return; }
+  if (!ST.last) { dab(pt); ST.last = pt; ST.rest = Math.max(0.6, sizeFor(pt.p) * T.spacing); flushTexture(); return; }
   const a = ST.last, dist = Math.hypot(pt.x - a.x, pt.y - a.y);
   let t = ST.rest;
   while (true) {
@@ -876,6 +974,25 @@ function addPoint(raw, final = false) {
     t += step;
   }
   ST.last = pt;
+  flushTexture();
+}
+// trait texturé : la forme (masque) est remplie par le motif, seulement sur la zone modifiée
+function flushTexture() {
+  if (!ST || ST.tool !== 'texture' || !ST.dirty) return;
+  const d = ST.dirty; ST.dirty = null;
+  const x = clamp(Math.floor(d[0]) - 1, 0, S.W), y = clamp(Math.floor(d[1]) - 1, 0, S.H);
+  const w = clamp(Math.ceil(d[2]) + 1, 0, S.W) - x, h = clamp(Math.ceil(d[3]) + 1, 0, S.H) - y;
+  if (w <= 0 || h <= 0) return;
+  strokeCtx.save();
+  // découpe : 'source-in' n'agit ainsi que sur la zone modifiée, le reste du trait est préservé
+  strokeCtx.beginPath(); strokeCtx.rect(x, y, w, h); strokeCtx.clip();
+  strokeCtx.globalAlpha = 1;
+  strokeCtx.clearRect(x, y, w, h);
+  strokeCtx.drawImage(maskCv, x, y, w, h, x, y, w, h);
+  strokeCtx.globalCompositeOperation = 'source-in';
+  strokeCtx.fillStyle = ST.pattern;
+  strokeCtx.fillRect(x, y, w, h);
+  strokeCtx.restore();
 }
 function sizeFor(p) { const T = ST.T; return Math.max(0.5, T.pSize ? T.size * (0.15 + 0.85 * p) : T.size); }
 
@@ -900,6 +1017,14 @@ function dab(pt) {
       strokeCtx.translate(pt.x, pt.y); strokeCtx.rotate(Math.random() * Math.PI * 2);
       strokeCtx.drawImage(tip, -dd / 2, -dd / 2, dd, dd);
       strokeCtx.restore();
+      break;
+    }
+    case 'texture': {
+      maskCtx.globalAlpha = T.pOp ? pt.p : 1;
+      maskCtx.drawImage(ST.tip, pt.x - r, pt.y - r, d, d);
+      const b = ST.dirty;
+      ST.dirty = b ? [Math.min(b[0], pt.x - r), Math.min(b[1], pt.y - r), Math.max(b[2], pt.x + r), Math.max(b[3], pt.y + r)]
+                   : [pt.x - r, pt.y - r, pt.x + r, pt.y + r];
       break;
     }
     case 'eraser': {
@@ -1016,6 +1141,23 @@ function floodFill(p) {
   minX = Math.max(0, minX - 1); minY = Math.max(0, minY - 1); maxX = Math.min(W - 1, maxX + 1); maxY = Math.min(H - 1, maxY + 1);
   const bw = maxX - minX + 1, bh = maxY - minY + 1;
   const before = L.ctx.getImageData(minX, minY, bw, bh);
+  if (T.useTex) {
+    // zone remplie par la texture choisie, posée par-dessus le contenu du calque
+    const tmp = mkCanvas(bw, bh), tg = tmp.getContext('2d'), im = tg.createImageData(bw, bh);
+    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+      const m = y * W + x;
+      if (mask[m] || (x > 0 && mask[m - 1]) || (x < W - 1 && mask[m + 1]) || (y > 0 && mask[m - W]) || (y < H - 1 && mask[m + W]))
+        im.data[((y - minY) * bw + (x - minX)) * 4 + 3] = 255;
+    }
+    tg.putImageData(im, 0, 0);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = texPattern(tg, TOOLS.texture.tex, S.color, TOOLS.texture.scale, minX, minY);
+    tg.fillRect(0, 0, bw, bh);
+    L.ctx.drawImage(tmp, minX, minY);
+    pushUndo({ t: 'px', L, x: minX, y: minY, before });
+    scheduleThumb(L); markDirty();
+    return;
+  }
   const out = L.ctx.getImageData(minX, minY, bw, bh), od = out.data;
   const [R, G, B] = hexToRgb(S.color);
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
@@ -1046,7 +1188,7 @@ function ptFromEvent(e) {
   const p = e.pointerType === 'pen' ? (e.pressure || 0.5) : 1;
   return { x: d.x, y: d.y, p: e.pointerType === 'pen' ? clamp(p, 0.02, 1) : 0.75 };
 }
-const DRAW_TOOLS = new Set(['brush', 'pencil', 'air', 'smudge', 'eraser']);
+const DRAW_TOOLS = new Set(['brush', 'pencil', 'air', 'texture', 'smudge', 'eraser']);
 
 viewport.addEventListener('pointerdown', e => {
   closePops();
@@ -1159,7 +1301,7 @@ function updateCursor(e) {
 }
 
 /* ---------- clavier (ordinateur / clavier iPad) ---------- */
-const KEYS = { b: 'brush', p: 'pencil', a: 'air', s: 'smudge', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
+const KEYS = { b: 'brush', p: 'pencil', a: 'air', t: 'texture', s: 'smudge', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
@@ -1203,20 +1345,36 @@ function renderOpts() {
     inp.oninput = () => { T[key] = +inp.value; val.textContent = fmt(T[key]); tipCache.clear(); saveToolPrefs(); };
     o.appendChild(lab);
   };
-  const check = (label, key) => {
+  const check = (label, key, rerender) => {
     const lab = document.createElement('label');
     lab.innerHTML = `<input type="checkbox"><span></span>`;
     lab.children[1].textContent = label;
     lab.children[0].checked = !!T[key];
-    lab.children[0].onchange = e => { T[key] = e.target.checked; saveToolPrefs(); };
+    lab.children[0].onchange = e => { T[key] = e.target.checked; saveToolPrefs(); if (rerender) renderOpts(); };
     o.appendChild(lab);
   };
+  // bouton « texture choisie » : ouvre la galerie
+  const texButton = () => {
+    const b = document.createElement('button');
+    b.className = 'texBtn'; b.title = 'Choisir la texture';
+    b.innerHTML = '<canvas width="52" height="52"></canvas><span></span>';
+    const t = TEXTURES.find(x => x.id === TOOLS.texture.tex) || TEXTURES[0];
+    b.lastChild.textContent = t.n;
+    drawTexPreview(b.firstChild, t.id);
+    b.onclick = () => { renderTexPop(); togglePop('#texPop'); };
+    o.appendChild(b);
+  };
   const pct = v => Math.round(v * 100) + '%';
+  if (S.tool === 'texture') { texButton(); range('Échelle', 'scale', 0.25, 4, 0.05, pct); }
   if ('hardness' in T) range('Dureté', 'hardness', 0, 0.95, 0.05, pct);
   if (S.tool === 'air') range('Débit', 'flow', 0.01, 0.3, 0.01, pct);
   if ('smooth' in T) range('Lissage', 'smooth', 0, 0.9, 0.05, pct);
   if (S.tool === 'smudge') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Étire et mélange les couleurs du calque actif'; o.appendChild(h); }
-  if (S.tool === 'fill') { range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers'); }
+  if (S.tool === 'fill') {
+    range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers');
+    check('Avec une texture', 'useTex', true);
+    if (T.useTex) texButton();
+  }
   if (S.tool === 'pick') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Touchez le dessin pour prendre une couleur'; o.appendChild(h); }
   if (S.tool === 'hand') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Glissez pour déplacer, pincez pour zoomer'; o.appendChild(h); }
   const chip = document.createElement('button');
@@ -1225,6 +1383,28 @@ function renderOpts() {
   chip.onclick = () => { $('#layers').classList.remove('hidden'); $('#layersBtn').classList.add('on'); };
   o.appendChild(chip);
   updateLayerChip();
+}
+
+/* ---------- galerie de textures ---------- */
+function drawTexPreview(cv, id) {
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  // couleur courante, sauf si elle est trop claire pour se voir sur fond blanc
+  const [r, gg, b] = hexToRgb(S.color), light = r * 0.3 + gg * 0.59 + b * 0.11 > 200;
+  g.fillStyle = texPattern(g, id, light ? '#444444' : S.color, 0.5);
+  g.fillRect(0, 0, cv.width, cv.height);
+}
+function renderTexPop() {
+  const grid = $('#texGrid'); grid.innerHTML = '';
+  for (const t of TEXTURES) {
+    const b = document.createElement('button');
+    b.className = t.id === TOOLS.texture.tex ? 'on' : '';
+    b.innerHTML = '<canvas width="128" height="128"></canvas><span></span>';
+    b.lastChild.textContent = t.n;
+    drawTexPreview(b.firstChild, t.id);
+    b.onclick = () => { TOOLS.texture.tex = t.id; saveToolPrefs(); closePops(); renderOpts(); };
+    grid.appendChild(b);
+  }
 }
 
 /* ---------- curseurs verticaux taille / opacité ---------- */
@@ -1283,6 +1463,7 @@ function setColor(hex, fromOutside = false) {
   if (fromOutside) hsv = rgbToHsv(...hexToRgb(S.color));
   drawColorPop();
   LS.set('color', S.color);
+  document.querySelectorAll('.texBtn canvas').forEach(c => drawTexPreview(c, TOOLS.texture.tex));
 }
 function addRecent() {
   recent = [S.color, ...recent.filter(c => c !== S.color)].slice(0, 8);
@@ -1322,7 +1503,7 @@ $('#colorBtn').onclick = e => { e.stopPropagation(); togglePop('#colorPop'); };
    ===================================================================== */
 function closePops() { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); }
 function togglePop(sel) { const p = $(sel), o = p.classList.contains('open'); closePops(); if (!o) p.classList.add('open'); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#menuBtn') && !e.target.closest('#colorBtn') && !e.target.closest('#gridBtn')) closePops(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#menuBtn') && !e.target.closest('#colorBtn') && !e.target.closest('#gridBtn') && !e.target.closest('.texBtn')) closePops(); });
 $('#menuBtn').onclick = () => togglePop('#menu');
 $('#layersBtn').onclick = () => { $('#layers').classList.toggle('hidden'); $('#layersBtn').classList.toggle('on', !$('#layers').classList.contains('hidden')); };
 $('#importBtn').onclick = () => $('#fileImg').click();
