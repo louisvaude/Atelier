@@ -1,0 +1,18 @@
+# Atelier — dessin sur tablette
+
+Application web (PWA) de dessin, sans installation ni dépendance : `index.html` contient tout le code.
+
+## Fonctions
+- **Calques** : ajouter, dupliquer, monter/descendre, fusionner vers le bas, vider, supprimer, masquer, verrouiller, opacité, mode de fusion, renommer (double-tape sur le nom).
+- **Outils** : pinceau, crayon (grain), aérographe, fondu (estompe), gomme, remplissage (tient compte des contours de tous les calques), pipette, main. Pression du stylet gérée.
+- **Modèle** : import d'une image (bouton image en haut, menu, coller ou glisser-déposer) → calque « Modèle » verrouillé à 60 %, avec un calque de dessin au-dessus. « Nouveau dessin → Depuis une image » crée la feuille à la taille du modèle.
+- **Gestes** : stylet détecté → les doigts déplacent / zooment ; tape à 2 doigts = annuler, 3 doigts = rétablir.
+- **Sauvegarde** : automatique dans la tablette (IndexedDB) ; projet `.atelier` (calques conservés) ; export PNG.
+- Clavier : B P A S E G I H, `[` `]` taille, Ctrl+Z / Ctrl+Y, Ctrl+S, 0 = ajuster.
+
+## Test local
+`pwsh -File tools\serve.ps1` puis http://localhost:8765/
+
+## Mise en ligne
+Copier `index.html`, `manifest.webmanifest`, `sw.js` et `icons\` sur n'importe quel hébergement HTTPS statique. Sur la tablette : ouvrir l'URL puis « Ajouter à l'écran d'accueil » → l'app s'ouvre en plein écran et marche hors connexion.
+À chaque mise à jour, incrémenter `VERSION` dans `sw.js`.

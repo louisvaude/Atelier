@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atelier">
+<meta name="theme-color" content="#1e1f24">
+<title>Atelier</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{
+  --bg:#2a2b31; --panel:#1e1f24; --panel2:#26272d; --line:#3a3b43; --text:#e8e8ec; --muted:#9a9ba5;
+  --accent:#6aa7ff; --accent2:#3d6fb8; --danger:#e5636b;
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- barre du haut ---------- */
+#top{position:fixed;left:0;right:0;top:0;height:calc(52px + var(--safe-t));padding:var(--safe-t) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
+  background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;z-index:20}
+.tb{height:42px;min-width:42px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tb:active,.tb.on{background:var(--panel2)}
+.tb.on{color:var(--accent)}
+.tb:disabled{opacity:.35}
+.sep{flex:1}
+#zoomBtn{min-width:64px;color:var(--muted);font-variant-numeric:tabular-nums}
+#brand{font-weight:600;letter-spacing:.3px}
+
+/* ---------- options d'outil ---------- */
+#opts{position:fixed;top:calc(52px + var(--safe-t));left:calc(64px + var(--safe-l));right:0;height:44px;padding:0 12px;display:flex;align-items:center;gap:16px;
+  background:rgba(30,31,36,.92);border-bottom:1px solid var(--line);z-index:15;overflow-x:auto;white-space:nowrap}
+#opts label{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+#opts input[type=range]{width:120px;accent-color:var(--accent)}
+#opts .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
+#opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+#toolName{font-weight:600;color:var(--text)}
+
+/* ---------- barre d'outils gauche ---------- */
+#tools{position:fixed;left:0;top:calc(52px + var(--safe-t));bottom:0;width:calc(64px + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
+  background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;overflow-y:auto}
+.tool{width:48px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.tool.on{background:var(--accent2);color:#fff}
+.tool:active{background:var(--panel2)}
+.vsl{width:30px;flex:1 1 120px;min-height:90px;max-height:200px;position:relative;margin:6px 0;touch-action:none}
+.vsl .track{position:absolute;left:11px;width:8px;top:0;bottom:0;border-radius:4px;background:var(--line);overflow:hidden}
+.vsl .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.vsl .knob{position:absolute;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translateY(50%)}
+.vsl-lbl{font-size:10px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+#colorBtn{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none;margin-top:6px}
+
+/* ---------- zone de dessin ---------- */
+#viewport{position:fixed;left:calc(64px + var(--safe-l));top:calc(96px + var(--safe-t));right:0;bottom:0;overflow:hidden;touch-action:none;
+  background:var(--bg)}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 4px 30px rgba(0,0,0,.45);
+  background-color:#fff;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);
+  background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#cursor{position:absolute;border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(255,255,255,.7);border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+
+/* ---------- panneau calques ---------- */
+#layers{position:fixed;right:calc(8px + var(--safe-r));top:calc(104px + var(--safe-t));width:290px;max-height:calc(100% - 120px - var(--safe-t) - var(--safe-b));
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;z-index:25}
+#layers.hidden{display:none}
+#layers h3{margin:0;padding:12px 14px 6px;font-size:13px;color:var(--muted);font-weight:600;display:flex;align-items:center}
+#layerList{overflow-y:auto;padding:4px 8px;flex:1;min-height:60px}
+.layer{display:flex;align-items:center;gap:8px;padding:6px;border-radius:10px;margin-bottom:4px;border:1px solid transparent}
+.layer.sel{background:var(--panel2);border-color:var(--accent2)}
+.layer .thumb{width:52px;height:52px;flex:none;border-radius:6px;background:#fff;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%),linear-gradient(-45deg,#ccc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ccc 75%),linear-gradient(-45deg,transparent 75%,#ccc 75%);background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0;object-fit:contain}
+.layer .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer .nm small{display:block;color:var(--muted);font-size:11px}
+.layer .ic{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.layer .ic.on{color:var(--text)}
+.layer .ic.lock.on{color:var(--accent)}
+#layerProps{padding:8px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;color:var(--muted)}
+#layerProps input[type=range]{width:100%;accent-color:var(--accent)}
+#layerProps select{grid-column:2 / 4;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;height:34px;padding:0 8px;font:inherit}
+#layerBtns{display:flex;justify-content:space-around;padding:6px 6px 8px;border-top:1px solid var(--line)}
+#layerBtns .tb{min-width:40px;padding:0 6px}
+
+/* ---------- popovers / menus ---------- */
+.pop{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:40;display:none}
+.pop.open{display:block}
+#menu{top:calc(56px + var(--safe-t));left:calc(8px + var(--safe-l));min-width:250px;padding:6px}
+#menu button{display:flex;width:100%;align-items:center;gap:12px;padding:12px;border-radius:10px;text-align:left}
+#menu button:active{background:var(--panel2)}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+#colorPop{left:calc(72px + var(--safe-l));bottom:calc(16px + var(--safe-b));width:280px;padding:14px}
+#sv{position:relative;width:100%;height:170px;border-radius:10px;touch-action:none;overflow:hidden}
+#sv .k,#hue .k{position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
+#hue{position:relative;height:26px;border-radius:13px;margin:12px 0;touch-action:none;
+  background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#hue .k{top:50%}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+.sw button{aspect-ratio:1;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.poprow{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}
+#hexIn{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);height:32px;padding:0 8px;font:inherit;-webkit-user-select:text;user-select:text}
+
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.backdrop.open{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto}
+.dlg h2{margin:0 0 14px;font-size:18px}
+.fmt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fmt button{padding:14px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);text-align:left}
+.fmt button small{display:block;color:var(--muted);margin-top:3px}
+.fmt button.on{border-color:var(--accent)}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn{padding:10px 18px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.btn.danger{color:var(--danger)}
+.dlg input[type=text],.dlg input[type=number]{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);height:42px;padding:0 12px;font:inherit;-webkit-user-select:text;user-select:text}
+.dlg p{color:var(--muted);margin:6px 0}
+
+#toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#000c;color:#fff;padding:10px 16px;border-radius:20px;
+  opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+input[type=file]{display:none}
+
+@media (max-width:700px){
+  #brand{display:none}
+  #layers{width:min(290px,calc(100% - 80px))}
+}
+</style>
+</head>
+<body>
+
+<!-- Icônes -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 3.5c-3 1.6-7.6 5.8-9.6 8.8l1.3 1.3c3-2 7.2-6.6 8.8-9.6z"/><path d="M9.4 13.2c-2.4-.1-3.6 1.6-3.8 3.4-.2 1.4-1 2.4-2.4 2.9 3.5 1.5 7.6.9 8.1-2.7.1-.9-.4-1.9-1.9-3.6z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5l4 4L8 20H4v-4z"/><path d="M14 6l4 4"/></symbol>
+  <symbol id="i-air" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="6" cy="9" r=".8"/><circle cx="18" cy="8" r=".8"/><circle cx="7" cy="16" r=".8"/><circle cx="17" cy="16.5" r=".8"/><circle cx="12" cy="5.5" r=".8"/><circle cx="12" cy="18.8" r=".8"/></symbol>
+  <symbol id="i-smudge" viewBox="0 0 24 24"><path d="M9 21v-6.5c0-1 .8-1.8 1.8-1.8s1.7.8 1.7 1.8V9.5c0-1 .8-1.8 1.8-1.8s1.7.8 1.7 1.8v1.2c0-1 .8-1.7 1.7-1.7s1.8.8 1.8 1.7V16c0 3-2 5-5 5z"/><path d="M3 6c2-2 4 0 6-1.5M3 10c2-1.5 3.5 0 5-1"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15.5 4.5l5 5-9.5 9.5H6l-3-3 12.5-11.5z"/><path d="M9 9l6 6M11 19h10"/></symbol>
+  <symbol id="i-fill" viewBox="0 0 24 24"><path d="M11 3l8 8-7 7-8-8z"/><path d="M4 10h15"/><path d="M20.5 15s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M14.5 6.5l3 3M19 3.5a2.1 2.1 0 0 1 1.5 3.6l-2.4 2.4-3.6-3.6 2.4-2.4c.6-.6 1.3-.9 2.1-.9z"/><path d="M15.6 8.4L6 18l-2.5 2.5M6 18l-1-1"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 10a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7h-1c-2.5 0-4-1-5.5-3L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M12 4v10M7 9l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+</svg>
+
+<header id="top">
+  <button class="tb" id="menuBtn" title="Menu"><svg><use href="#i-menu"/></svg></button>
+  <span id="brand">Atelier</span>
+  <span class="sep"></span>
+  <button class="tb" id="undoBtn" title="Annuler (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+  <button class="tb" id="redoBtn" title="Rétablir (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
+  <button class="tb" id="zoomBtn" title="Ajuster à l'écran">100 %</button>
+  <button class="tb" id="penBtn" title="Stylet seul : les doigts déplacent / zooment"><svg><use href="#i-pen"/></svg></button>
+  <button class="tb" id="importBtn" title="Importer un modèle"><svg><use href="#i-image"/></svg></button>
+  <button class="tb on" id="layersBtn" title="Calques"><svg><use href="#i-layers"/></svg></button>
+</header>
+
+<nav id="tools">
+  <button class="tool" data-tool="brush" title="Pinceau (B)"><svg><use href="#i-brush"/></svg></button>
+  <button class="tool" data-tool="pencil" title="Crayon (P)"><svg><use href="#i-pencil"/></svg></button>
+  <button class="tool" data-tool="air" title="Aérographe (A)"><svg><use href="#i-air"/></svg></button>
+  <button class="tool" data-tool="smudge" title="Fondu / estompe (S)"><svg><use href="#i-smudge"/></svg></button>
+  <button class="tool" data-tool="eraser" title="Gomme (E)"><svg><use href="#i-eraser"/></svg></button>
+  <button class="tool" data-tool="fill" title="Remplissage (G)"><svg><use href="#i-fill"/></svg></button>
+  <button class="tool" data-tool="pick" title="Pipette (I)"><svg><use href="#i-pick"/></svg></button>
+  <button class="tool" data-tool="hand" title="Déplacer la vue (H)"><svg><use href="#i-hand"/></svg></button>
+  <div class="vsl" id="sizeSl"><div class="track"><div class="fill"></div></div><div class="knob"></div></div>
+  <div class="vsl-lbl" id="sizeLbl">12</div>
+  <div class="vsl" id="opSl"><div class="track"><div class="fill"></div></div><div class="knob"></div></div>
+  <div class="vsl-lbl" id="opLbl">100%</div>
+  <button id="colorBtn" title="Couleur"></button>
+</nav>
+
+<div id="opts"></div>
+
+<main id="viewport">
+  <div id="stage"></div>
+  <div id="cursor"></div>
+</main>
+
+<aside id="layers">
+  <h3>Calques</h3>
+  <div id="layerList"></div>
+  <div id="layerProps">
+    <span>Opacité</span><input type="range" id="lyOpacity" min="0" max="100"><span id="lyOpVal">100%</span>
+    <span>Fusion</span>
+    <select id="lyBlend">
+      <option value="source-over">Normal</option>
+      <option value="multiply">Produit</option>
+      <option value="screen">Superposition claire (Écran)</option>
+      <option value="overlay">Incrustation</option>
+      <option value="soft-light">Lumière douce</option>
+      <option value="darken">Assombrir</option>
+      <option value="lighten">Éclaircir</option>
+      <option value="color">Couleur</option>
+    </select>
+  </div>
+  <div id="layerBtns">
+    <button class="tb" id="lyAdd" title="Nouveau calque"><svg><use href="#i-plus"/></svg></button>
+    <button class="tb" id="lyDup" title="Dupliquer"><svg><use href="#i-dup"/></svg></button>
+    <button class="tb" id="lyUp" title="Monter"><svg><use href="#i-up"/></svg></button>
+    <button class="tb" id="lyDown" title="Descendre"><svg><use href="#i-down"/></svg></button>
+    <button class="tb" id="lyMerge" title="Fusionner avec le calque du dessous"><svg><use href="#i-merge"/></svg></button>
+    <button class="tb" id="lyClear" title="Vider le calque"><svg><use href="#i-clear"/></svg></button>
+    <button class="tb" id="lyDel" title="Supprimer"><svg><use href="#i-trash"/></svg></button>
+  </div>
+</aside>
+
+<div class="pop" id="menu">
+  <button data-act="new"><svg><use href="#i-new"/></svg>Nouveau dessin…</button>
+  <button data-act="import"><svg><use href="#i-image"/></svg>Importer un modèle (image)…</button>
+  <hr>
+  <button data-act="open"><svg><use href="#i-open"/></svg>Ouvrir un projet (.atelier)…</button>
+  <button data-act="save"><svg><use href="#i-save"/></svg>Enregistrer le projet (.atelier)</button>
+  <button data-act="export"><svg><use href="#i-export"/></svg>Exporter en image (PNG)</button>
+</div>
+
+<div class="pop" id="colorPop">
+  <div id="sv"><div class="k"></div></div>
+  <div id="hue"><div class="k"></div></div>
+  <div class="poprow"><span>#</span><input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></div>
+  <div class="poprow">Palette</div>
+  <div class="sw" id="palette"></div>
+  <div class="poprow">Récentes</div>
+  <div class="sw" id="recent"></div>
+</div>
+
+<div class="backdrop" id="newDlg">
+  <div class="dlg">
+    <h2>Nouveau dessin</h2>
+    <div class="fmt" id="fmtList"></div>
+    <p style="margin-top:14px">Le dessin en cours est remplacé. Pensez à l'enregistrer avant si besoin.</p>
+    <div class="row"><button class="btn" data-close>Annuler</button><button class="btn primary" id="newOk">Créer</button></div>
+  </div>
+</div>
+
+<div class="backdrop" id="askDlg">
+  <div class="dlg">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <input type="text" id="askInput" style="display:none">
+    <div class="row"><button class="btn" id="askNo">Annuler</button><button class="btn primary" id="askYes">OK</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="fileImg" accept="image/*">
+<input type="file" id="fileProj" accept=".atelier,application/json">
+
+<script>
+'use strict';
+/* =====================================================================
+   Atelier — petit logiciel de dessin pour tablette (calques, pinceaux,
+   fondu, import de modèle). Tout tient dans ce fichier.
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const MAX_UNDO = 40;
+
+/* ---------- état ---------- */
+const S = {
+  W: 1240, H: 1754,
+  layers: [],            // du bas vers le haut
+  active: null,
+  tool: 'brush',
+  color: '#1f2a44',
+  view: { x: 0, y: 0, s: 1 },
+  penOnly: false,
+  undo: [], redo: [],
+  dirty: false,
+};
+const TOOLS = {
+  brush:  { name: 'Pinceau',    size: 14,  opacity: 1,    hardness: 0.65, smooth: 0.35, pSize: true,  pOp: false, spacing: 0.08 },
+  pencil: { name: 'Crayon',     size: 4,   opacity: 0.85, smooth: 0.2,  pSize: true,  pOp: true,  spacing: 0.12 },
+  air:    { name: 'Aérographe', size: 80,  opacity: 0.35, smooth: 0.3,  pSize: false, pOp: true,  spacing: 0.06, flow: 0.06 },
+  smudge: { name: 'Fondu',      size: 40,  opacity: 0.6,  smooth: 0.3,  pSize: true,  spacing: 0.1 },
+  eraser: { name: 'Gomme',      size: 30,  opacity: 1,    hardness: 0.8, smooth: 0.25, pSize: true,  pOp: false, spacing: 0.08 },
+  fill:   { name: 'Remplissage', tolerance: 40, allLayers: true },
+  pick:   { name: 'Pipette' },
+  hand:   { name: 'Déplacer la vue' },
+};
+const LS = { get(k, d) { try { const v = localStorage.getItem('atelier.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set(k, v) { try { localStorage.setItem('atelier.' + k, JSON.stringify(v)); } catch {} } };
+// réglages mémorisés par outil
+(() => { const saved = LS.get('tools', {}); for (const k in saved) if (TOOLS[k]) Object.assign(TOOLS[k], saved[k]); })();
+const saveToolPrefs = () => { const o = {}; for (const k in TOOLS) { const { name, ...r } = TOOLS[k]; o[k] = r; } LS.set('tools', o); };
+
+const stage = $('#stage'), viewport = $('#viewport');
+
+/* ---------- utilitaires canvas ---------- */
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''); }
+let uid = 1;
+
+/* =====================================================================
+   CALQUES
+   ===================================================================== */
+function newLayer(name, opts = {}) {
+  const canvas = mkCanvas(S.W, S.H);
+  const L = { id: uid++, name, canvas, ctx: canvas.getContext('2d', { willReadFrequently: false }),
+              visible: true, opacity: 1, locked: false, blend: 'source-over', ...opts };
+  applyLayerStyle(L);
+  return L;
+}
+function applyLayerStyle(L) {
+  L.canvas.style.opacity = L.opacity;
+  L.canvas.style.display = L.visible ? '' : 'none';
+  L.canvas.style.mixBlendMode = L.blend === 'source-over' ? 'normal' : L.blend;
+}
+function rebuildStage() {
+  [...stage.querySelectorAll('canvas')].forEach(c => c.remove());
+  for (const L of S.layers) stage.appendChild(L.canvas);
+}
+function insertLayer(L, index, record = true) {
+  S.layers.splice(index, 0, L);
+  rebuildStage();
+  S.active = L;
+  if (record) pushUndo({ t: 'add', L, index });
+  renderLayers(); markDirty();
+}
+function removeLayer(L, record = true) {
+  const index = S.layers.indexOf(L);
+  if (index < 0) return;
+  S.layers.splice(index, 1);
+  rebuildStage();
+  if (S.active === L) S.active = S.layers[Math.min(index, S.layers.length - 1)] || null;
+  if (record) pushUndo({ t: 'del', L, index });
+  renderLayers(); markDirty();
+}
+function moveLayer(L, to, record = true) {
+  const from = S.layers.indexOf(L);
+  to = clamp(to, 0, S.layers.length - 1);
+  if (from === to) return;
+  S.layers.splice(from, 1); S.layers.splice(to, 0, L);
+  rebuildStage();
+  if (record) pushUndo({ t: 'move', L, from, to });
+  renderLayers(); markDirty();
+}
+function nextLayerName() {
+  let n = 1; const names = new Set(S.layers.map(l => l.name));
+  while (names.has('Calque ' + n)) n++;
+  return 'Calque ' + n;
+}
+
+/* ---------- panneau ---------- */
+const thumbTimers = new Map();
+function renderLayers() {
+  const list = $('#layerList');
+  list.innerHTML = '';
+  for (let i = S.layers.length - 1; i >= 0; i--) {
+    const L = S.layers[i];
+    const row = document.createElement('div');
+    row.className = 'layer' + (L === S.active ? ' sel' : '');
+    row.innerHTML = `
+      <button class="ic eye ${L.visible ? 'on' : ''}" title="Afficher / masquer"><svg><use href="#i-${L.visible ? 'eye' : 'eyeoff'}"/></svg></button>
+      <canvas class="thumb"></canvas>
+      <div class="nm"></div>
+      <button class="ic lock ${L.locked ? 'on' : ''}" title="Verrouiller"><svg><use href="#i-${L.locked ? 'lock' : 'unlock'}"/></svg></button>`;
+    const nm = row.querySelector('.nm');
+    nm.textContent = L.name;
+    const sm = document.createElement('small');
+    sm.textContent = [Math.round(L.opacity * 100) + ' %', L.locked ? 'verrouillé' : ''].filter(Boolean).join(' · ');
+    nm.appendChild(sm);
+    L.thumb = row.querySelector('.thumb');
+    drawThumb(L);
+    row.querySelector('.eye').onclick = e => { e.stopPropagation(); L.visible = !L.visible; applyLayerStyle(L); renderLayers(); markDirty(); };
+    row.querySelector('.lock').onclick = e => { e.stopPropagation(); L.locked = !L.locked; renderLayers(); markDirty(); };
+    row.onclick = () => { S.active = L; renderLayers(); };
+    nm.addEventListener('pointerup', () => {   // double-tape sur le nom = renommer
+      const now = Date.now();
+      if (now - (L.lastTap || 0) < 400) { L.lastTap = 0; renameLayer(L); }
+      else L.lastTap = now;
+    });
+    list.appendChild(row);
+  }
+  const A = S.active;
+  $('#lyOpacity').value = A ? Math.round(A.opacity * 100) : 100;
+  $('#lyOpVal').textContent = (A ? Math.round(A.opacity * 100) : 100) + '%';
+  $('#lyBlend').value = A ? A.blend : 'source-over';
+  const idx = S.layers.indexOf(A);
+  $('#lyUp').disabled = idx >= S.layers.length - 1;
+  $('#lyDown').disabled = idx <= 0;
+  $('#lyMerge').disabled = idx <= 0;
+  $('#lyDel').disabled = S.layers.length <= 1;
+}
+function drawThumb(L) {
+  if (!L.thumb) return;
+  const t = L.thumb, r = Math.min(104 / S.W, 104 / S.H);
+  t.width = Math.max(1, Math.round(S.W * r)); t.height = Math.max(1, Math.round(S.H * r));
+  const c = t.getContext('2d');
+  c.clearRect(0, 0, t.width, t.height);
+  c.drawImage(L.canvas, 0, 0, t.width, t.height);
+}
+function scheduleThumb(L) {
+  clearTimeout(thumbTimers.get(L.id));
+  thumbTimers.set(L.id, setTimeout(() => drawThumb(L), 250));
+}
+async function renameLayer(L) {
+  const v = await ask('Renommer le calque', '', L.name);
+  if (v != null && v.trim()) { L.name = v.trim().slice(0, 40); renderLayers(); markDirty(); }
+}
+
+$('#lyOpacity').addEventListener('input', e => {
+  if (!S.active) return;
+  S.active.opacity = e.target.value / 100; applyLayerStyle(S.active);
+  $('#lyOpVal').textContent = e.target.value + '%';
+  markDirty();
+});
+$('#lyOpacity').addEventListener('change', () => renderLayers());
+$('#lyBlend').addEventListener('change', e => { if (S.active) { S.active.blend = e.target.value; applyLayerStyle(S.active); markDirty(); } });
+$('#lyAdd').onclick = () => insertLayer(newLayer(nextLayerName()), S.layers.indexOf(S.active) + 1);
+$('#lyDup').onclick = () => {
+  const A = S.active; if (!A) return;
+  const L = newLayer(A.name + ' copie', { opacity: A.opacity, blend: A.blend, visible: A.visible });
+  L.ctx.drawImage(A.canvas, 0, 0);
+  insertLayer(L, S.layers.indexOf(A) + 1);
+};
+$('#lyUp').onclick = () => S.active && moveLayer(S.active, S.layers.indexOf(S.active) + 1);
+$('#lyDown').onclick = () => S.active && moveLayer(S.active, S.layers.indexOf(S.active) - 1);
+$('#lyDel').onclick = () => { if (S.active && S.layers.length > 1) removeLayer(S.active); };
+$('#lyClear').onclick = () => {
+  const A = S.active; if (!A) return;
+  if (A.locked) return toast('Calque verrouillé');
+  const before = A.ctx.getImageData(0, 0, S.W, S.H);
+  A.ctx.clearRect(0, 0, S.W, S.H);
+  pushUndo({ t: 'px', L: A, x: 0, y: 0, before });
+  scheduleThumb(A); markDirty();
+};
+$('#lyMerge').onclick = () => {
+  const A = S.active, i = S.layers.indexOf(A);
+  if (i <= 0) return;
+  const B = S.layers[i - 1];
+  if (B.locked) return toast('Le calque du dessous est verrouillé');
+  const backup = mkCanvas(S.W, S.H); backup.getContext('2d').drawImage(B.canvas, 0, 0);
+  B.ctx.save();
+  B.ctx.globalAlpha = A.visible ? A.opacity : 0;
+  B.ctx.globalCompositeOperation = A.blend;
+  B.ctx.drawImage(A.canvas, 0, 0);
+  B.ctx.restore();
+  S.layers.splice(i, 1); rebuildStage(); S.active = B;
+  pushUndo({ t: 'merge', A, B, index: i, backup });
+  renderLayers(); markDirty();
+};
+
+/* =====================================================================
+   ANNULER / RÉTABLIR
+   ===================================================================== */
+function pushUndo(e) {
+  S.undo.push(e);
+  if (S.undo.length > MAX_UNDO) S.undo.shift();
+  S.redo.length = 0;
+  updateUndoBtns();
+}
+function updateUndoBtns() { $('#undoBtn').disabled = !S.undo.length; $('#redoBtn').disabled = !S.redo.length; }
+function swapPixels(e) {
+  const { L, x, y } = e, w = e.before.width, h = e.before.height;
+  const now = L.ctx.getImageData(x, y, w, h);
+  L.ctx.putImageData(e.before, x, y);
+  e.before = now;
+  scheduleThumb(L);
+}
+function applyHistory(e, isUndo) {
+  switch (e.t) {
+    case 'px': swapPixels(e); break;
+    case 'add': isUndo ? removeLayer(e.L, false) : insertLayer(e.L, e.index, false); break;
+    case 'del': isUndo ? insertLayer(e.L, e.index, false) : removeLayer(e.L, false); break;
+    case 'move': moveLayer(e.L, isUndo ? e.from : e.to, false); break;
+    case 'merge': {
+      const tmp = mkCanvas(S.W, S.H); tmp.getContext('2d').drawImage(e.B.canvas, 0, 0);
+      e.B.ctx.clearRect(0, 0, S.W, S.H); e.B.ctx.drawImage(e.backup, 0, 0); e.backup = tmp;
+      if (isUndo) { S.layers.splice(e.index, 0, e.A); S.active = e.A; }
+      else { S.layers.splice(e.index, 1); S.active = e.B; }
+      rebuildStage(); scheduleThumb(e.B); break;
+    }
+  }
+  renderLayers(); markDirty();
+}
+function undo() { cancelStroke(); const e = S.undo.pop(); if (!e) return; applyHistory(e, true); S.redo.push(e); updateUndoBtns(); }
+function redo() { const e = S.redo.pop(); if (!e) return; applyHistory(e, false); S.undo.push(e); updateUndoBtns(); }
+$('#undoBtn').onclick = undo;
+$('#redoBtn').onclick = redo;
+
+/* =====================================================================
+   VUE (zoom / déplacement)
+   ===================================================================== */
+function applyView() {
+  const v = S.view;
+  stage.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`;
+  $('#zoomBtn').textContent = Math.round(v.s * 100) + ' %';
+}
+function fitView() {
+  const r = viewport.getBoundingClientRect();
+  const s = Math.min((r.width - 40) / S.W, (r.height - 40) / S.H);
+  S.view = { s, x: (r.width - S.W * s) / 2, y: (r.height - S.H * s) / 2 };
+  applyView();
+}
+function zoomAt(cx, cy, factor) {
+  const v = S.view, ns = clamp(v.s * factor, 0.05, 16);
+  v.x = cx - (cx - v.x) * ns / v.s; v.y = cy - (cy - v.y) * ns / v.s; v.s = ns;
+  applyView();
+}
+function toDoc(clientX, clientY) {
+  const r = viewport.getBoundingClientRect();
+  return { x: (clientX - r.left - S.view.x) / S.view.s, y: (clientY - r.top - S.view.y) / S.view.s };
+}
+$('#zoomBtn').onclick = fitView;
+window.addEventListener('resize', () => fitView());
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = viewport.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey || !e.shiftKey && Math.abs(e.deltaY) > 0 && !e.deltaX) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+  else { S.view.x -= e.deltaX; S.view.y -= e.deltaY; applyView(); }
+}, { passive: false });
+
+/* =====================================================================
+   POINTES DE PINCEAU
+   ===================================================================== */
+const tipCache = new Map();
+function softTip(color, hardness, res = 128) {
+  const key = 's' + color + hardness + res;
+  if (tipCache.has(key)) return tipCache.get(key);
+  const c = mkCanvas(res, res), g = c.getContext('2d'), r = res / 2;
+  const [R, G, B] = hexToRgb(color);
+  const grd = g.createRadialGradient(r, r, 0, r, r, r);
+  const h = clamp(hardness, 0, 0.98);
+  grd.addColorStop(0, `rgba(${R},${G},${B},1)`);
+  grd.addColorStop(h, `rgba(${R},${G},${B},1)`);
+  grd.addColorStop(h + (1 - h) * 0.5, `rgba(${R},${G},${B},0.5)`);
+  grd.addColorStop(1, `rgba(${R},${G},${B},0)`);
+  g.fillStyle = grd; g.fillRect(0, 0, res, res);
+  if (tipCache.size > 60) tipCache.clear();
+  tipCache.set(key, c);
+  return c;
+}
+function pencilTips(color) {
+  const key = 'p' + color;
+  if (tipCache.has(key)) return tipCache.get(key);
+  const [R, G, B] = hexToRgb(color), out = [];
+  for (let n = 0; n < 6; n++) {
+    const res = 32, c = mkCanvas(res, res), g = c.getContext('2d'), id = g.createImageData(res, res), r = res / 2;
+    for (let y = 0; y < res; y++) for (let x = 0; x < res; x++) {
+      const d = Math.hypot(x + .5 - r, y + .5 - r) / r;
+      if (d > 1) continue;
+      const a = (1 - d * d) * (Math.random() < 0.55 ? Math.random() : 0.15 * Math.random());
+      const i = (y * res + x) * 4;
+      id.data[i] = R; id.data[i + 1] = G; id.data[i + 2] = B; id.data[i + 3] = a * 255;
+    }
+    g.putImageData(id, 0, 0); out.push(c);
+  }
+  tipCache.set(key, out);
+  return out;
+}
+
+/* =====================================================================
+   DESSIN
+   ===================================================================== */
+const strokeCv = mkCanvas(1, 1), strokeCtx = strokeCv.getContext('2d');
+const backupCv = mkCanvas(1, 1), backupCtx = backupCv.getContext('2d');
+let smudgeBuf = null, smudgeTmp = null;
+let ST = null; // trait en cours
+
+function resizeWorkCanvases() {
+  strokeCv.width = S.W; strokeCv.height = S.H;
+  backupCv.width = S.W; backupCv.height = S.H;
+}
+
+function canPaint(L) {
+  if (!L) return false;
+  if (L.locked) { toast('Ce calque est verrouillé'); return false; }
+  if (!L.visible) { toast('Ce calque est masqué'); return false; }
+  return true;
+}
+
+function beginStroke(p) {
+  const L = S.active, T = TOOLS[S.tool];
+  if (!canPaint(L)) return false;
+  backupCtx.clearRect(0, 0, S.W, S.H);
+  backupCtx.drawImage(L.canvas, 0, 0);
+  ST = { L, T, tool: S.tool, last: null, sm: { x: p.x, y: p.y, p: p.p }, rest: 0,
+         minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  if (S.tool === 'brush' || S.tool === 'pencil' || S.tool === 'air') {
+    strokeCtx.clearRect(0, 0, S.W, S.H);
+    strokeCv.style.opacity = T.opacity * L.opacity;
+    strokeCv.style.mixBlendMode = L.blend === 'source-over' ? 'normal' : L.blend;
+    L.canvas.after(strokeCv);
+    ST.useStroke = true;
+  }
+  if (S.tool === 'smudge') {
+    const D = Math.max(2, Math.ceil(T.size));
+    smudgeBuf = mkCanvas(D, D); smudgeTmp = mkCanvas(D, D);
+    const g = smudgeBuf.getContext('2d');
+    g.drawImage(L.canvas, p.x - D / 2, p.y - D / 2, D, D, 0, 0, D, D);
+  }
+  ST.tip = S.tool === 'pencil' ? pencilTips(S.color)
+         : S.tool === 'eraser' ? softTip('#000000', T.hardness)
+         : S.tool === 'air' ? softTip(S.color, 0)
+         : S.tool === 'smudge' ? softTip('#000000', 0.3)
+         : softTip(S.color, T.hardness);
+  addPoint(p);
+  return true;
+}
+
+function addPoint(raw, final = false) {
+  if (!ST) return;
+  ST.lastRaw = raw;
+  const T = ST.T, k = final ? 0 : clamp(T.smooth || 0, 0, 0.95);
+  const sm = ST.sm;
+  // stabilisation légère (lissage exponentiel)
+  sm.x += (raw.x - sm.x) * (1 - k); sm.y += (raw.y - sm.y) * (1 - k); sm.p += (raw.p - sm.p) * 0.5;
+  const pt = { x: sm.x, y: sm.y, p: sm.p };
+  if (!ST.last) { dab(pt); ST.last = pt; ST.rest = Math.max(0.6, sizeFor(pt.p) * T.spacing); return; }
+  const a = ST.last, dist = Math.hypot(pt.x - a.x, pt.y - a.y);
+  let t = ST.rest;
+  while (true) {
+    const pr = a.p + (pt.p - a.p) * (dist ? t / dist : 1);
+    const step = Math.max(0.6, sizeFor(pr) * T.spacing);
+    if (t + 0 > dist) { ST.rest = t - dist; break; }
+    const f = dist ? t / dist : 0;
+    dab({ x: a.x + (pt.x - a.x) * f, y: a.y + (pt.y - a.y) * f, p: pr });
+    t += step;
+  }
+  ST.last = pt;
+}
+function sizeFor(p) { const T = ST.T; return Math.max(0.5, T.pSize ? T.size * (0.15 + 0.85 * p) : T.size); }
+
+function dab(pt) {
+  const T = ST.T, d = sizeFor(pt.p), r = d / 2;
+  ST.minX = Math.min(ST.minX, pt.x - r); ST.minY = Math.min(ST.minY, pt.y - r);
+  ST.maxX = Math.max(ST.maxX, pt.x + r); ST.maxY = Math.max(ST.maxY, pt.y + r);
+  switch (ST.tool) {
+    case 'brush':
+      strokeCtx.globalAlpha = T.pOp ? pt.p : 1;
+      strokeCtx.drawImage(ST.tip, pt.x - r, pt.y - r, d, d);
+      break;
+    case 'air':
+      strokeCtx.globalAlpha = (T.flow || 0.06) * (T.pOp ? 0.3 + pt.p : 1);
+      strokeCtx.drawImage(ST.tip, pt.x - r, pt.y - r, d, d);
+      break;
+    case 'pencil': {
+      const tip = ST.tip[(Math.random() * ST.tip.length) | 0];
+      const dd = Math.max(1.2, d);
+      strokeCtx.globalAlpha = T.pOp ? clamp(0.15 + pt.p * 0.85, 0, 1) : 0.8;
+      strokeCtx.save();
+      strokeCtx.translate(pt.x, pt.y); strokeCtx.rotate(Math.random() * Math.PI * 2);
+      strokeCtx.drawImage(tip, -dd / 2, -dd / 2, dd, dd);
+      strokeCtx.restore();
+      break;
+    }
+    case 'eraser': {
+      const g = ST.L.ctx;
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.globalAlpha = T.opacity * (T.pOp ? pt.p : 1);
+      g.drawImage(ST.tip, pt.x - r, pt.y - r, d, d);
+      g.restore();
+      break;
+    }
+    case 'smudge': {
+      const g = ST.L.ctx, D = smudgeBuf.width, bg = smudgeBuf.getContext('2d'), tg = smudgeTmp.getContext('2d');
+      const strength = T.opacity;
+      // 1) tampon masqué par une pointe douce
+      tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1;
+      tg.drawImage(smudgeBuf, 0, 0);
+      tg.globalCompositeOperation = 'destination-in';
+      tg.drawImage(ST.tip, 0, 0, D, D);
+      // 2) déposer sur le calque
+      g.save(); g.globalAlpha = strength;
+      g.drawImage(smudgeTmp, pt.x - r, pt.y - r, d, d);
+      g.restore();
+      // 3) reprendre la peinture sous la pointe
+      bg.globalAlpha = 1 - strength * 0.85;
+      bg.drawImage(ST.L.canvas, pt.x - r, pt.y - r, d, d, 0, 0, D, D);
+      bg.globalAlpha = 1;
+      break;
+    }
+  }
+}
+
+function endStroke() {
+  if (!ST) return;
+  const { L, T } = ST;
+  if (ST.lastRaw && ST.last) addPoint(ST.lastRaw, true);  // rattraper le retard du lissage jusqu'au point final
+  if (ST.useStroke) {
+    L.ctx.save();
+    L.ctx.globalAlpha = T.opacity;
+    L.ctx.drawImage(strokeCv, 0, 0);
+    L.ctx.restore();
+    strokeCv.remove();
+    strokeCtx.clearRect(0, 0, S.W, S.H);
+  }
+  recordRegion(L, ST.minX, ST.minY, ST.maxX, ST.maxY);
+  ST = null; smudgeBuf = smudgeTmp = null;
+  scheduleThumb(L); markDirty();
+}
+function cancelStroke() {
+  if (!ST) return;
+  const L = ST.L;
+  if (ST.useStroke) { strokeCv.remove(); strokeCtx.clearRect(0, 0, S.W, S.H); }
+  else { L.ctx.clearRect(0, 0, S.W, S.H); L.ctx.drawImage(backupCv, 0, 0); }
+  ST = null; smudgeBuf = smudgeTmp = null;
+}
+function recordRegion(L, x0, y0, x1, y1) {
+  const x = clamp(Math.floor(x0) - 2, 0, S.W), y = clamp(Math.floor(y0) - 2, 0, S.H);
+  const w = clamp(Math.ceil(x1) + 2, 0, S.W) - x, h = clamp(Math.ceil(y1) + 2, 0, S.H) - y;
+  if (w <= 0 || h <= 0) return;
+  pushUndo({ t: 'px', L, x, y, before: backupCtx.getImageData(x, y, w, h) });
+}
+
+/* ---------- composition (pipette, remplissage, export) ---------- */
+function composite(withBg = true, onlyVisible = true) {
+  const c = mkCanvas(S.W, S.H), g = c.getContext('2d');
+  if (withBg) { g.fillStyle = '#fff'; g.fillRect(0, 0, S.W, S.H); }
+  for (const L of S.layers) {
+    if (onlyVisible && !L.visible) continue;
+    g.globalAlpha = L.opacity; g.globalCompositeOperation = L.blend;
+    g.drawImage(L.canvas, 0, 0);
+  }
+  return c;
+}
+function pickColor(p) {
+  const x = Math.floor(p.x), y = Math.floor(p.y);
+  if (x < 0 || y < 0 || x >= S.W || y >= S.H) return;
+  const c = composite(true);
+  const d = c.getContext('2d').getImageData(x, y, 1, 1).data;
+  setColor(rgbToHex(d[0], d[1], d[2]), true);
+}
+
+/* ---------- remplissage ---------- */
+function floodFill(p) {
+  const L = S.active, T = TOOLS.fill;
+  if (!canPaint(L)) return;
+  const sx = Math.floor(p.x), sy = Math.floor(p.y), W = S.W, H = S.H;
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+  const src = (T.allLayers ? composite(false) : L.canvas).getContext('2d').getImageData(0, 0, W, H).data;
+  const i0 = (sy * W + sx) * 4;
+  const r0 = src[i0], g0 = src[i0 + 1], b0 = src[i0 + 2], a0 = src[i0 + 3];
+  const tol = T.tolerance * 4.4;
+  const match = i => {
+    const a = src[i + 3];
+    if (a0 < 8 && a < 8) return true;
+    return Math.abs(src[i] - r0) + Math.abs(src[i + 1] - g0) + Math.abs(src[i + 2] - b0) + Math.abs(a - a0) * 1.5 <= tol;
+  };
+  const mask = new Uint8Array(W * H), stack = [sx, sy];
+  let minX = sx, maxX = sx, minY = sy, maxY = sy;
+  while (stack.length) {
+    const y = stack.pop(); let x = stack.pop();
+    let i = y * W + x;
+    while (x >= 0 && !mask[i] && match(i * 4)) { x--; i--; }
+    x++; i++;
+    let up = false, dn = false;
+    while (x < W && !mask[i] && match(i * 4)) {
+      mask[i] = 1;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (y > 0) { const u = i - W; if (!mask[u] && match(u * 4)) { if (!up) { stack.push(x, y - 1); up = true; } } else up = false; }
+      if (y < H - 1) { const v = i + W; if (!mask[v] && match(v * 4)) { if (!dn) { stack.push(x, y + 1); dn = true; } } else dn = false; }
+      x++; i++;
+    }
+  }
+  // élargir de 1 px pour passer sous l'anticrénelage des traits
+  minX = Math.max(0, minX - 1); minY = Math.max(0, minY - 1); maxX = Math.min(W - 1, maxX + 1); maxY = Math.min(H - 1, maxY + 1);
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  const before = L.ctx.getImageData(minX, minY, bw, bh);
+  const out = L.ctx.getImageData(minX, minY, bw, bh), od = out.data;
+  const [R, G, B] = hexToRgb(S.color);
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    const m = y * W + x;
+    const hit = mask[m] || (x > 0 && mask[m - 1]) || (x < W - 1 && mask[m + 1]) || (y > 0 && mask[m - W]) || (y < H - 1 && mask[m + W]);
+    if (!hit) continue;
+    const o = ((y - minY) * bw + (x - minX)) * 4;
+    od[o] = R; od[o + 1] = G; od[o + 2] = B; od[o + 3] = 255;
+  }
+  L.ctx.putImageData(out, minX, minY);
+  pushUndo({ t: 'px', L, x: minX, y: minY, before });
+  scheduleThumb(L); markDirty();
+}
+
+/* =====================================================================
+   ENTRÉES TACTILES / STYLET / SOURIS
+   ===================================================================== */
+const touches = new Map();   // pointerId -> {x,y}
+let gesture = null;          // pinch / pan
+let drawPointer = null;      // pointerId qui dessine
+let panPointer = null;       // pan à un doigt / souris
+let spaceDown = false;
+let penSeen = false;
+const cursorEl = $('#cursor');
+
+function ptFromEvent(e) {
+  const d = toDoc(e.clientX, e.clientY);
+  const p = e.pointerType === 'pen' ? (e.pressure || 0.5) : 1;
+  return { x: d.x, y: d.y, p: e.pointerType === 'pen' ? clamp(p, 0.02, 1) : 0.75 };
+}
+const DRAW_TOOLS = new Set(['brush', 'pencil', 'air', 'smudge', 'eraser']);
+
+viewport.addEventListener('pointerdown', e => {
+  closePops();
+  try { viewport.setPointerCapture(e.pointerId); } catch {}
+  if (e.pointerType === 'pen' && !penSeen) {
+    penSeen = true;
+    if (!S.penOnly) { setPenOnly(true); toast('Stylet détecté : les doigts servent maintenant à déplacer et zoomer'); }
+  }
+  if (e.pointerType === 'pen') {
+    // le stylet prend la main : on oublie la paume posée sur l'écran
+    if (panPointer && touches.has(panPointer.id)) panPointer = null;
+    gesture = null;
+  }
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (drawPointer != null && !touches.has(drawPointer)) return;  // stylet en train de dessiner : paume ignorée
+    if (touches.size >= 2) {
+      // un deuxième doigt arrive : annuler un éventuel trait au doigt et démarrer le geste
+      if (drawPointer != null && touches.has(drawPointer)) { cancelStroke(); drawPointer = null; }
+      panPointer = null;
+      startGesture();
+      return;
+    }
+    if (S.penOnly || S.tool === 'hand') { panPointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  }
+  if (e.pointerType === 'mouse' && (e.button === 1 || spaceDown || S.tool === 'hand')) {
+    panPointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; return;
+  }
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.pointerType === 'pen' && S.tool === 'hand') { panPointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  if (drawPointer != null) return;
+  const p = ptFromEvent(e);
+  if (S.tool === 'pick' || e.altKey) { pickColor(p); return; }
+  if (S.tool === 'fill') { floodFill(p); return; }
+  if (DRAW_TOOLS.has(S.tool) && beginStroke(p)) drawPointer = e.pointerId;
+});
+
+viewport.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') updateCursor(e);
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (gesture && touches.has(e.pointerId)) { moveGesture(); return; }
+  if (panPointer && panPointer.id === e.pointerId) {
+    S.view.x += e.clientX - panPointer.x; S.view.y += e.clientY - panPointer.y;
+    panPointer.x = e.clientX; panPointer.y = e.clientY; applyView(); return;
+  }
+  if (drawPointer === e.pointerId && ST) {
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (evs.length) for (const ce of evs) addPoint(ptFromEvent(ce));
+    else addPoint(ptFromEvent(e));
+  }
+});
+
+function endPointer(e) {
+  const wasTouch = touches.delete(e.pointerId);
+  if (drawPointer === e.pointerId) {
+    if (e.type === 'pointercancel' && wasTouch) cancelStroke(); else endStroke();
+    drawPointer = null;
+    return;
+  }
+  if (gesture) {
+    if (touches.size < 2) {
+      const g = gesture; gesture = null;
+      // tape à deux doigts = annuler, à trois doigts = rétablir
+      if (Date.now() - g.t0 < 300 && g.moved < 12) { g.fingers >= 3 ? redo() : undo(); }
+      if (touches.size === 1 && (S.penOnly || S.tool === 'hand')) {
+        const [id, t] = [...touches][0]; panPointer = { id, x: t.x, y: t.y };
+      }
+    }
+    return;
+  }
+  if (panPointer && panPointer.id === e.pointerId) panPointer = null;
+}
+viewport.addEventListener('pointerup', endPointer);
+viewport.addEventListener('pointercancel', endPointer);
+viewport.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !e.buttons) cursorEl.style.display = 'none'; });
+// empêcher le défilement / zoom natif d'iOS
+['touchstart', 'touchmove'].forEach(t => viewport.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+function gestureInfo() {
+  const pts = [...touches.values()].slice(0, 2);
+  const r = viewport.getBoundingClientRect();
+  return { cx: (pts[0].x + pts[1].x) / 2 - r.left, cy: (pts[0].y + pts[1].y) / 2 - r.top,
+           d: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)) };
+}
+function startGesture() {
+  const g = gestureInfo();
+  gesture = { ...g, t0: gesture ? gesture.t0 : Date.now(), moved: gesture ? gesture.moved : 0, fingers: Math.max(touches.size, gesture ? gesture.fingers : 0) };
+}
+function moveGesture() {
+  if (touches.size < 2) return;
+  gesture.fingers = Math.max(gesture.fingers, touches.size);
+  const g = gestureInfo();
+  S.view.x += g.cx - gesture.cx; S.view.y += g.cy - gesture.cy;
+  gesture.moved += Math.abs(g.cx - gesture.cx) + Math.abs(g.cy - gesture.cy) + Math.abs(g.d - gesture.d);
+  zoomAt(g.cx, g.cy, g.d / gesture.d);
+  gesture.cx = g.cx; gesture.cy = g.cy; gesture.d = g.d;
+}
+
+function updateCursor(e) {
+  const T = TOOLS[S.tool];
+  if (!DRAW_TOOLS.has(S.tool) || panPointer) { cursorEl.style.display = 'none'; return; }
+  const r = viewport.getBoundingClientRect();
+  const d = Math.max(4, T.size * S.view.s);
+  cursorEl.style.display = 'block';
+  cursorEl.style.width = cursorEl.style.height = d + 'px';
+  cursorEl.style.left = (e.clientX - r.left) + 'px';
+  cursorEl.style.top = (e.clientY - r.top) + 'px';
+}
+
+/* ---------- clavier (ordinateur / clavier iPad) ---------- */
+const KEYS = { b: 'brush', p: 'pencil', a: 'air', s: 'smudge', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveProject(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+  if (KEYS[k]) { setTool(KEYS[k]); return; }
+  if (k === '[' || k === ']') {
+    const T = TOOLS[S.tool]; if (T.size == null) return;
+    T.size = clamp(Math.round(T.size * (k === ']' ? 1.15 : 1 / 1.15)) + (k === ']' ? 1 : 0), 1, 400);
+    syncSliders(); saveToolPrefs();
+  }
+  if (k === '0') fitView();
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
+
+/* =====================================================================
+   OUTILS ET RÉGLAGES
+   ===================================================================== */
+function setTool(t) {
+  S.tool = t;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  renderOpts(); syncSliders();
+  LS.set('tool', t);
+}
+document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+function renderOpts() {
+  const T = TOOLS[S.tool], o = $('#opts');
+  o.innerHTML = `<span id="toolName"></span>`;
+  $('#toolName').textContent = T.name;
+  const range = (label, key, min, max, step, fmt) => {
+    const lab = document.createElement('label');
+    lab.innerHTML = `<span></span><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
+    lab.children[0].textContent = label;
+    const inp = lab.children[1], val = lab.children[2];
+    inp.value = T[key]; val.textContent = fmt(T[key]);
+    inp.oninput = () => { T[key] = +inp.value; val.textContent = fmt(T[key]); tipCache.clear(); saveToolPrefs(); };
+    o.appendChild(lab);
+  };
+  const check = (label, key) => {
+    const lab = document.createElement('label');
+    lab.innerHTML = `<input type="checkbox"><span></span>`;
+    lab.children[1].textContent = label;
+    lab.children[0].checked = !!T[key];
+    lab.children[0].onchange = e => { T[key] = e.target.checked; saveToolPrefs(); };
+    o.appendChild(lab);
+  };
+  const pct = v => Math.round(v * 100) + '%';
+  if ('hardness' in T) range('Dureté', 'hardness', 0, 0.95, 0.05, pct);
+  if (S.tool === 'air') range('Débit', 'flow', 0.01, 0.3, 0.01, pct);
+  if ('smooth' in T) range('Lissage', 'smooth', 0, 0.9, 0.05, pct);
+  if (S.tool === 'smudge') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Étire et mélange les couleurs du calque actif'; o.appendChild(h); }
+  if (S.tool === 'fill') { range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers'); }
+  if (S.tool === 'pick') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Touchez le dessin pour prendre une couleur'; o.appendChild(h); }
+  if (S.tool === 'hand') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Glissez pour déplacer, pincez pour zoomer'; o.appendChild(h); }
+}
+
+/* ---------- curseurs verticaux taille / opacité ---------- */
+function makeVSlider(el, onChange) {
+  const fill = el.querySelector('.fill'), knob = el.querySelector('.knob');
+  const api = {
+    v: 0,
+    set(v) { api.v = clamp(v, 0, 1); fill.style.height = api.v * 100 + '%'; knob.style.bottom = (api.v * (el.clientHeight - 24) + 12) + 'px'; },
+  };
+  const upd = e => { const r = el.getBoundingClientRect(); api.set(1 - (e.clientY - r.top - 12) / (r.height - 24)); onChange(api.v); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); upd(e); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) upd(e); });
+  return api;
+}
+// taille : échelle quadratique pour la finesse sur les petites tailles
+const sizeSl = makeVSlider($('#sizeSl'), v => {
+  const T = TOOLS[S.tool]; if (T.size == null) return;
+  T.size = Math.max(1, Math.round(1 + v * v * 299)); $('#sizeLbl').textContent = T.size; saveToolPrefs();
+});
+const opSl = makeVSlider($('#opSl'), v => {
+  const T = TOOLS[S.tool]; if (T.opacity == null) return;
+  T.opacity = Math.max(0.01, Math.round(v * 100) / 100); $('#opLbl').textContent = Math.round(T.opacity * 100) + '%'; saveToolPrefs();
+});
+function syncSliders() {
+  const T = TOOLS[S.tool];
+  const hasSize = T.size != null, hasOp = T.opacity != null;
+  $('#sizeSl').style.visibility = $('#sizeLbl').style.visibility = hasSize ? '' : 'hidden';
+  $('#opSl').style.visibility = $('#opLbl').style.visibility = hasOp ? '' : 'hidden';
+  if (hasSize) { sizeSl.set(Math.sqrt((T.size - 1) / 299)); $('#sizeLbl').textContent = T.size; }
+  if (hasOp) { opSl.set(T.opacity); $('#opLbl').textContent = Math.round(T.opacity * 100) + '%'; }
+  $('#opSl').title = S.tool === 'smudge' ? 'Force du fondu' : 'Opacité';
+}
+window.addEventListener('resize', () => syncSliders());
+
+/* =====================================================================
+   COULEUR
+   ===================================================================== */
+const PALETTE = ['#000000', '#4a4a4a', '#9b9b9b', '#ffffff', '#7a3e1d', '#c8102e', '#ff6b35', '#ffc93c',
+                 '#2e8b57', '#9acd32', '#1e90ff', '#1f2a44', '#6a3d9a', '#e75480', '#f5d6b4', '#8fd3c7'];
+let recent = LS.get('recent', []);
+let hsv = [0, 0, 0];
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx];
+}
+function hsvToRgb(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [f(5) * 255, f(3) * 255, f(1) * 255];
+}
+function setColor(hex, fromOutside = false) {
+  S.color = hex.toLowerCase();
+  $('#colorBtn').style.background = S.color;
+  if (fromOutside) hsv = rgbToHsv(...hexToRgb(S.color));
+  drawColorPop();
+  LS.set('color', S.color);
+}
+function addRecent() {
+  recent = [S.color, ...recent.filter(c => c !== S.color)].slice(0, 8);
+  LS.set('recent', recent); drawSwatches();
+}
+function drawColorPop() {
+  const sv = $('#sv'), hue = $('#hue');
+  const [r, g, b] = hsvToRgb(hsv[0], 1, 1);
+  sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,rgb(${r|0},${g|0},${b|0}))`;
+  sv.querySelector('.k').style.left = hsv[1] * 100 + '%';
+  sv.querySelector('.k').style.top = (1 - hsv[2]) * 100 + '%';
+  sv.querySelector('.k').style.background = S.color;
+  hue.querySelector('.k').style.left = hsv[0] / 360 * 100 + '%';
+  if (document.activeElement !== $('#hexIn')) $('#hexIn').value = S.color.slice(1);
+}
+function drawSwatches() {
+  const mk = (el, list) => { el.innerHTML = ''; list.forEach(c => { const b = document.createElement('button'); b.style.background = c; b.onclick = () => { setColor(c, true); addRecent(); }; el.appendChild(b); }); };
+  mk($('#palette'), PALETTE); mk($('#recent'), recent);
+}
+function dragArea(el, fn) {
+  const upd = e => { const r = el.getBoundingClientRect(); fn(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); upd(e); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) upd(e); });
+  el.addEventListener('pointerup', () => addRecent());
+}
+dragArea($('#sv'), (x, y) => { hsv[1] = x; hsv[2] = 1 - y; setColor(rgbToHex(...hsvToRgb(...hsv))); });
+dragArea($('#hue'), x => { hsv[0] = Math.min(359.9, x * 360); setColor(rgbToHex(...hsvToRgb(...hsv))); });
+$('#hexIn').addEventListener('input', e => {
+  const v = e.target.value.replace(/[^0-9a-f]/gi, '');
+  if (v.length === 6) { setColor('#' + v, true); }
+});
+$('#hexIn').addEventListener('change', addRecent);
+$('#colorBtn').onclick = e => { e.stopPropagation(); togglePop('#colorPop'); };
+
+/* =====================================================================
+   MENUS / DIALOGUES
+   ===================================================================== */
+function closePops() { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); }
+function togglePop(sel) { const p = $(sel), o = p.classList.contains('open'); closePops(); if (!o) p.classList.add('open'); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#menuBtn') && !e.target.closest('#colorBtn')) closePops(); });
+$('#menuBtn').onclick = () => togglePop('#menu');
+$('#layersBtn').onclick = () => { $('#layers').classList.toggle('hidden'); $('#layersBtn').classList.toggle('on', !$('#layers').classList.contains('hidden')); };
+$('#importBtn').onclick = () => $('#fileImg').click();
+function setPenOnly(v) { S.penOnly = v; $('#penBtn').classList.toggle('on', v); LS.set('penOnly', v); }
+$('#penBtn').onclick = () => { setPenOnly(!S.penOnly); toast(S.penOnly ? 'Stylet seul : les doigts déplacent et zooment' : 'Les doigts dessinent aussi'); };
+$('#menu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  closePops();
+  ({ new: openNewDlg, import: () => $('#fileImg').click(), open: () => $('#fileProj').click(), save: saveProject, export: exportPng })[b.dataset.act]();
+});
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function ask(title, text, def) {
+  return new Promise(res => {
+    const d = $('#askDlg'), inp = $('#askInput');
+    $('#askTitle').textContent = title; $('#askText').textContent = text;
+    $('#askText').style.display = text ? '' : 'none';
+    inp.style.display = def != null ? '' : 'none'; inp.value = def ?? '';
+    d.classList.add('open');
+    if (def != null) setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const done = v => { d.classList.remove('open'); $('#askYes').onclick = $('#askNo').onclick = inp.onkeydown = null; res(v); };
+    $('#askYes').onclick = () => done(def != null ? inp.value : true);
+    $('#askNo').onclick = () => done(def != null ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); };
+  });
+}
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.backdrop').classList.remove('open'));
+
+/* ---------- nouveau document ---------- */
+const FORMATS = [
+  { n: 'A4 portrait', d: '1240 × 1754', w: 1240, h: 1754 },
+  { n: 'A4 paysage', d: '1754 × 1240', w: 1754, h: 1240 },
+  { n: 'A4 haute déf.', d: '2480 × 3508 (300 dpi)', w: 2480, h: 3508 },
+  { n: 'Carré', d: '2048 × 2048', w: 2048, h: 2048 },
+  { n: 'Écran', d: 'taille de la tablette', w: 0, h: 0 },
+  { n: 'Depuis une image', d: 'à la taille du modèle', img: true },
+];
+let fmtSel = 0;
+function openNewDlg() {
+  const l = $('#fmtList'); l.innerHTML = '';
+  FORMATS.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.className = i === fmtSel ? 'on' : '';
+    b.innerHTML = '<span></span><small></small>';
+    b.children[0].textContent = f.n; b.children[1].textContent = f.d;
+    b.onclick = () => { fmtSel = i; l.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); };
+    l.appendChild(b);
+  });
+  $('#newDlg').classList.add('open');
+}
+let newFromImage = false;
+$('#newOk').onclick = () => {
+  const f = FORMATS[fmtSel];
+  $('#newDlg').classList.remove('open');
+  if (f.img) { newFromImage = true; $('#fileImg').click(); return; }
+  let w = f.w, h = f.h;
+  if (!w) { const r = window.screen; const dpr = Math.min(2, window.devicePixelRatio || 1); w = Math.round(Math.max(r.width, r.height) * dpr); h = Math.round(Math.min(r.width, r.height) * dpr); if (innerHeight > innerWidth) [w, h] = [h, w]; }
+  newDocument(w, h);
+};
+function newDocument(w, h, withDefault = true) {
+  cancelStroke();
+  S.W = w; S.H = h;
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  resizeWorkCanvases();
+  S.layers = []; S.undo = []; S.redo = []; updateUndoBtns();
+  if (withDefault) {
+    const bg = newLayer('Fond'); bg.ctx.fillStyle = '#fff'; bg.ctx.fillRect(0, 0, w, h);
+    S.layers.push(bg);
+    const l1 = newLayer('Calque 1'); S.layers.push(l1); S.active = l1;
+    rebuildStage(); renderLayers(); markDirty();
+  }
+  fitView();
+}
+
+/* ---------- import d'un modèle ---------- */
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { res(img); URL.revokeObjectURL(url); };
+    img.onerror = () => { rej(new Error('Image illisible')); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+}
+async function importTemplate(file) {
+  let img;
+  try { img = await loadImage(file); } catch { return toast("Impossible de lire cette image (formats : JPG, PNG, WEBP…)"); }
+  if (newFromImage) {
+    newFromImage = false;
+    const k = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+    newDocument(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k));
+  }
+  const L = newLayer('Modèle', { opacity: 0.6, locked: true });
+  const k = Math.min(S.W / img.naturalWidth, S.H / img.naturalHeight);
+  const w = img.naturalWidth * k, h = img.naturalHeight * k;
+  L.ctx.imageSmoothingQuality = 'high';
+  L.ctx.drawImage(img, (S.W - w) / 2, (S.H - h) / 2, w, h);
+  // le modèle va juste au-dessus du fond, puis un calque de dessin au-dessus
+  const at = S.layers[0] && S.layers[0].name === 'Fond' ? 1 : 0;
+  insertLayer(L, at);
+  const above = S.layers[at + 1];
+  if (!above || above.locked) insertLayer(newLayer(nextLayerName()), at + 1);
+  else { S.active = above; renderLayers(); }
+  toast('Modèle importé : verrouillé, opacité 60 %. Dessinez sur le calque au-dessus.');
+}
+$('#fileImg').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importTemplate(f); else newFromImage = false; });
+document.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it) importTemplate(it.getAsFile()); });
+viewport.addEventListener('dragover', e => e.preventDefault());
+viewport.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) importTemplate(f); });
+
+/* =====================================================================
+   SAUVEGARDE : automatique (IndexedDB), projet (.atelier), export PNG
+   ===================================================================== */
+const DB = {
+  db: null,
+  open() {
+    return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => {
+      const r = indexedDB.open('atelier', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('docs');
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('docs', 'readwrite'); t.objectStore('docs').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('docs').objectStore('docs').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+};
+const toBlob = c => new Promise(res => c.toBlob(res, 'image/png'));
+let saveTimer = null, saving = false;
+function markDirty() { S.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 1500); }
+async function serialize(asDataUrl) {
+  const layers = [];
+  for (const L of S.layers) {
+    const meta = { name: L.name, visible: L.visible, opacity: L.opacity, locked: L.locked, blend: L.blend };
+    meta.png = asDataUrl ? L.canvas.toDataURL('image/png') : await toBlob(L.canvas);
+    layers.push(meta);
+  }
+  return { app: 'atelier', v: 1, W: S.W, H: S.H, active: S.layers.indexOf(S.active), layers };
+}
+async function autosave() {
+  if (ST) { saveTimer = setTimeout(autosave, 1000); return; }
+  if (saving) { saveTimer = setTimeout(autosave, 800); return; }
+  saving = true;
+  try { await DB.put('current', await serialize(false)); S.dirty = false; }
+  catch (err) { console.warn('Sauvegarde auto impossible', err); }
+  finally { saving = false; }
+}
+async function restore(data) {
+  newDocument(data.W, data.H, false);
+  for (const m of data.layers) {
+    const L = newLayer(m.name, { visible: m.visible, opacity: m.opacity, locked: m.locked, blend: m.blend || 'source-over' });
+    const src = m.png instanceof Blob ? m.png : await (await fetch(m.png)).blob();
+    const bmp = await createImageBitmap(src);
+    L.ctx.drawImage(bmp, 0, 0);
+    bmp.close && bmp.close();
+    S.layers.push(L);
+  }
+  S.active = S.layers[clamp(data.active ?? S.layers.length - 1, 0, S.layers.length - 1)];
+  rebuildStage(); renderLayers(); fitView();
+}
+async function shareOrDownload(blob, filename) {
+  const file = new File([blob], filename, { type: blob.type });
+  if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: filename }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', 'h');
+async function exportPng() {
+  const blob = await toBlob(composite(true));
+  shareOrDownload(blob, `dessin_${stamp()}.png`);
+}
+async function saveProject() {
+  toast('Préparation du projet…');
+  const data = await serialize(true);
+  shareOrDownload(new Blob([JSON.stringify(data)], { type: 'application/json' }), `dessin_${stamp()}.atelier`);
+}
+$('#fileProj').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'atelier' || !Array.isArray(data.layers)) throw new Error();
+    await restore(data); markDirty(); toast('Projet ouvert');
+  } catch { toast("Ce fichier n'est pas un projet Atelier valide"); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.dirty) autosave(); });
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+(async function init() {
+  setColor(LS.get('color', S.color), true);
+  drawSwatches();
+  setTool(LS.get('tool', 'brush'));
+  setPenOnly(LS.get('penOnly', false));
+  updateUndoBtns();
+  let restored = false;
+  try { const d = await DB.get('current'); if (d && d.layers && d.layers.length) { await restore(d); restored = true; } }
+  catch (err) { console.warn('Restauration impossible', err); }
+  if (!restored) newDocument(1240, 1754);
+  syncSliders();
+  if (window.innerWidth < 900) { $('#layers').classList.add('hidden'); $('#layersBtn').classList.remove('on'); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
