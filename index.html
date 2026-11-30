@@ -18,6 +18,9 @@
   --accent:#6aa7ff; --accent2:#3d6fb8; --danger:#e5636b;
   --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  /* dimensions de la mise en page (adaptées au téléphone plus bas) */
+  --topH:52px; --tabsH:0px; --optsH:44px; --toolsW:64px;
+  --headH:calc(var(--topH) + var(--tabsH) + var(--safe-t));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
@@ -27,7 +30,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- barre du haut ---------- */
-#top{position:fixed;left:0;right:0;top:0;height:calc(52px + var(--safe-t));padding:var(--safe-t) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
+#top{position:fixed;left:0;right:0;top:0;height:calc(var(--topH) + var(--safe-t));padding:var(--safe-t) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
   background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;z-index:20}
 .tb{height:42px;min-width:42px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .tb:active,.tb.on{background:var(--panel2)}
@@ -47,8 +50,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tab-add:active{background:var(--panel2)}
 
 /* ---------- options d'outil ---------- */
-#opts{position:fixed;top:calc(52px + var(--safe-t));left:calc(64px + var(--safe-l));right:0;height:44px;padding:0 12px;display:flex;align-items:center;gap:16px;
-  background:rgba(30,31,36,.92);border-bottom:1px solid var(--line);z-index:15;overflow-x:auto;white-space:nowrap}
+#opts{position:fixed;top:var(--headH);left:calc(var(--toolsW) + var(--safe-l));right:0;height:var(--optsH);padding:0 12px;display:flex;align-items:center;gap:16px;
+  background:rgba(30,31,36,.92);border-bottom:1px solid var(--line);z-index:15;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+#opts::-webkit-scrollbar{display:none}
 #opts label{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
 #opts input[type=range]{width:120px;accent-color:var(--accent)}
 #opts .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
@@ -56,8 +60,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #toolName{font-weight:600;color:var(--text)}
 
 /* ---------- barre d'outils gauche ---------- */
-#tools{position:fixed;left:0;top:calc(52px + var(--safe-t));bottom:0;width:calc(64px + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
-  background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;overflow-y:auto}
+#tools{position:fixed;left:0;top:var(--headH);bottom:0;width:calc(var(--toolsW) + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
+  background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;overflow-y:auto;scrollbar-width:none}
+#tools::-webkit-scrollbar{display:none}
 .tool{width:48px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
 .tool.on{background:var(--accent2);color:#fff}
 .tool:active{background:var(--panel2)}
@@ -69,14 +74,14 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #colorBtn{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none;margin-top:6px}
 
 /* ---------- zone de dessin ---------- */
-#viewport{position:fixed;left:calc(64px + var(--safe-l));top:calc(96px + var(--safe-t));right:0;bottom:0;overflow:hidden;touch-action:none;
+#viewport{position:fixed;left:calc(var(--toolsW) + var(--safe-l));top:calc(var(--headH) + var(--optsH));right:0;bottom:0;overflow:hidden;touch-action:none;
   background:var(--bg)}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 4px 30px rgba(0,0,0,.45);
   background-color:#fff;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);
   background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0}
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #gridCv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
-#gridPop{top:calc(56px + var(--safe-t));right:calc(8px + var(--safe-r));width:280px;padding:14px}
+#gridPop{top:calc(var(--topH) + 4px + var(--safe-t));right:calc(8px + var(--safe-r));width:min(280px,calc(100vw - 16px));padding:14px}
 #gridPop label{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--muted)}
 #gridPop label span:first-child{width:70px}
 #gridPop input[type=range]{flex:1;accent-color:var(--accent)}
@@ -89,7 +94,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #cursor{position:absolute;border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(255,255,255,.7);border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 
 /* ---------- panneau calques ---------- */
-#layers{position:fixed;right:calc(8px + var(--safe-r));top:calc(104px + var(--safe-t));width:290px;max-height:calc(100% - 120px - var(--safe-t) - var(--safe-b));
+#layers{position:fixed;right:calc(8px + var(--safe-r));top:calc(var(--headH) + var(--optsH) + 8px);width:290px;max-height:calc(100% - var(--headH) - var(--optsH) - 16px - var(--safe-b));
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;z-index:25}
 #layers.hidden{display:none}
 #layers h3{margin:0;padding:12px 14px 6px;font-size:13px;color:var(--muted);font-weight:600;display:flex;align-items:center}
@@ -111,11 +116,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* ---------- popovers / menus ---------- */
 .pop{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:40;display:none}
 .pop.open{display:block}
-#menu{top:calc(56px + var(--safe-t));left:calc(8px + var(--safe-l));min-width:250px;padding:6px}
+#menu{top:calc(var(--topH) + 4px + var(--safe-t));left:calc(8px + var(--safe-l));min-width:250px;padding:6px}
 #menu button{display:flex;width:100%;align-items:center;gap:12px;padding:12px;border-radius:10px;text-align:left}
 #menu button:active{background:var(--panel2)}
 #menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
-#colorPop{left:calc(72px + var(--safe-l));bottom:calc(16px + var(--safe-b));width:280px;padding:14px}
+#colorPop{left:calc(var(--toolsW) + 8px + var(--safe-l));bottom:calc(16px + var(--safe-b));width:min(280px,calc(100vw - var(--toolsW) - 16px));max-height:calc(100% - var(--headH) - 24px);overflow-y:auto;padding:14px}
 #sv{position:relative;width:100%;height:170px;border-radius:10px;touch-action:none;overflow:hidden}
 #sv .k,#hue .k{position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
 #hue{position:relative;height:26px;border-radius:13px;margin:12px 0;touch-action:none;
@@ -146,9 +151,47 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #toast.show{opacity:1;transform:translateX(-50%)}
 input[type=file]{display:none}
 
+.anchor{display:grid;grid-template-columns:repeat(3,40px);gap:6px}
+.anchor button{height:40px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.anchor button.on{background:var(--accent2);border-color:var(--accent2)}
+.rsz{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.rsz label{color:var(--muted);font-size:12px}
+.chipsRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chipsRow button{padding:8px 12px;border-radius:18px;background:var(--panel2);border:1px solid var(--line)}
+
 @media (max-width:1100px){ #brand{display:none} }
+
+/* ---------- écran étroit (pas en paysage bas) : onglets sur leur propre ligne ---------- */
+@media (max-width:900px) and (min-height:521px), (max-width:560px){
+  :root{--tabsH:42px}
+  #top::after{content:"";flex:1;order:1}
+  #menuBtn{order:0} #top > .tb:not(#menuBtn){order:2}
+  #tabs{position:fixed;left:0;right:0;top:calc(var(--topH) + var(--safe-t));height:var(--tabsH);
+    padding:0 calc(6px + var(--safe-r)) 0 calc(6px + var(--safe-l));background:var(--panel);border-bottom:1px solid var(--line)}
+}
+/* ---------- téléphone (portrait) : barres compactes ---------- */
 @media (max-width:700px){
-  #layers{width:min(290px,calc(100% - 80px))}
+  :root{--topH:48px; --optsH:42px; --toolsW:52px}
+  #top{gap:0;padding-left:calc(4px + var(--safe-l));padding-right:calc(4px + var(--safe-r))}
+  .tb{min-width:38px;height:40px;padding:0 7px}
+  #zoomBtn{min-width:50px;padding:0 4px;font-size:13px}
+  #importBtn{display:none}
+  .tab{max-width:150px;height:34px}
+  #tools{padding:6px 5px calc(6px + var(--safe-b)) calc(5px + var(--safe-l));gap:2px}
+  .tool{width:42px;height:42px;border-radius:10px}
+  .vsl{min-height:70px}
+  #colorBtn{width:38px;height:38px}
+  #opts{gap:12px;padding:0 10px}
+  #opts input[type=range]{width:90px}
+  #layers{width:min(290px,calc(100% - var(--toolsW) - 16px))}
+  .fmt button{padding:12px 10px}
+}
+/* écran peu haut (téléphone en paysage) */
+@media (max-height:520px){
+  :root{--topH:46px; --optsH:40px}
+  .tool{height:38px}
+  .vsl{min-height:56px;margin:3px 0}
+  #colorBtn{width:36px;height:36px}
 }
 </style>
 </head>
@@ -185,7 +228,8 @@ input[type=file]{display:none}
   <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
-  <symbol id="i-clear"viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-resize" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
 </svg>
 
 <header id="top">
@@ -256,6 +300,7 @@ input[type=file]{display:none}
 <div class="pop" id="menu">
   <button data-act="new"><svg><use href="#i-new"/></svg>Nouveau dessin…</button>
   <button data-act="import"><svg><use href="#i-image"/></svg>Importer un modèle (image)…</button>
+  <button data-act="resize"><svg><use href="#i-resize"/></svg>Taille de la feuille…</button>
   <hr>
   <button data-act="open"><svg><use href="#i-open"/></svg>Ouvrir un projet (.atelier)…</button>
   <button data-act="save"><svg><use href="#i-save"/></svg>Enregistrer le projet (.atelier)</button>
@@ -287,6 +332,22 @@ input[type=file]{display:none}
     <div class="fmt" id="fmtList"></div>
     <p style="margin-top:14px">Le dessin s'ouvre dans un nouvel onglet ; les autres restent ouverts.</p>
     <div class="row"><button class="btn" data-close>Annuler</button><button class="btn primary" id="newOk">Créer</button></div>
+  </div>
+</div>
+
+<div class="backdrop" id="sizeDlg">
+  <div class="dlg">
+    <h2>Taille de la feuille</h2>
+    <p id="szCur"></p>
+    <div class="chipsRow" id="szChips"></div>
+    <div class="rsz">
+      <label>Largeur (px)<input type="number" id="szW" min="64" max="8192" inputmode="numeric"></label>
+      <label>Hauteur (px)<input type="number" id="szH" min="64" max="8192" inputmode="numeric"></label>
+    </div>
+    <p>Position du dessin actuel dans la nouvelle feuille :</p>
+    <div class="anchor" id="szAnchor"></div>
+    <p style="font-size:12px">Ex. : coin en haut à gauche → la feuille s'agrandit vers la droite et vers le bas.</p>
+    <div class="row"><button class="btn" data-close>Annuler</button><button class="btn primary" id="szOk">Appliquer</button></div>
   </div>
 </div>
 
@@ -535,6 +596,14 @@ function applyHistory(e, isUndo) {
       else { S.layers.splice(e.index, 1); S.active = e.B; }
       rebuildStage(); scheduleThumb(e.B); break;
     }
+    case 'resize': {
+      const now = new Map();
+      for (const [L, c] of e.old) { now.set(L, L.canvas); swapCanvas(L, c); }
+      e.old = now;
+      [S.W, e.W] = [e.W, S.W]; [S.H, e.H] = [e.H, S.H];
+      const k = isUndo ? -1 : 1;
+      afterResize(k * e.dx, k * e.dy); break;
+    }
   }
   renderLayers(); markDirty();
 }
@@ -549,8 +618,22 @@ $('#redoBtn').onclick = redo;
 function applyView() {
   const v = S.view;
   stage.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`;
-  $('#zoomBtn').textContent = Math.round(v.s * 100) + ' %';
+  $('#zoomBtn').textContent = Math.round(v.s * PXR * 100) + ' %';
   drawGrid();
+}
+/* 100 % = 1 pixel du dessin pour 1 pixel de l'écran (plafonné à 2 pour les écrans très denses) */
+const PXR = Math.min(2, window.devicePixelRatio || 1);
+// vue par défaut : 100 % si la feuille tient à l'écran, sinon ajustée
+function defaultView() {
+  const r = viewport.getBoundingClientRect(), s = 1 / PXR;
+  if (S.W * s <= r.width + 1 && S.H * s <= r.height + 1) {
+    S.view = { s, x: Math.round((r.width - S.W * s) / 2), y: Math.round((r.height - S.H * s) / 2) };
+    applyView();
+  } else fitView();
+}
+function screenSize() {
+  const r = viewport.getBoundingClientRect();
+  return [Math.max(64, Math.round(r.width * PXR)), Math.max(64, Math.round(r.height * PXR))];
 }
 
 /* ---------- grille (guide affiché par-dessus, jamais exportée) ---------- */
@@ -643,8 +726,21 @@ function toDoc(clientX, clientY) {
   const r = viewport.getBoundingClientRect();
   return { x: (clientX - r.left - S.view.x) / S.view.s, y: (clientY - r.top - S.view.y) / S.view.s };
 }
-$('#zoomBtn').onclick = fitView;
-window.addEventListener('resize', () => fitView());
+// tape sur le zoom : 100 % <-> ajusté à l'écran
+$('#zoomBtn').onclick = () => {
+  if (Math.abs(S.view.s * PXR - 1) < 0.005) return fitView();
+  const r = viewport.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, (1 / PXR) / S.view.s);
+};
+// rotation / redimensionnement : la feuille garde sa place par rapport au centre
+let vpSize = null;
+window.addEventListener('resize', () => {
+  const r = viewport.getBoundingClientRect();
+  if (vpSize) { S.view.x += (r.width - vpSize[0]) / 2; S.view.y += (r.height - vpSize[1]) / 2; }
+  vpSize = [r.width, r.height];
+  applyView();
+});
+requestAnimationFrame(() => { const r = viewport.getBoundingClientRect(); vpSize = [r.width, r.height]; });
 viewport.addEventListener('wheel', e => {
   e.preventDefault();
   const r = viewport.getBoundingClientRect();
@@ -1209,7 +1305,7 @@ $('#penBtn').onclick = () => { setPenOnly(!S.penOnly); toast(S.penOnly ? 'Stylet
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   closePops();
-  ({ new: openNewDlg, import: () => $('#fileImg').click(), open: () => $('#fileProj').click(), save: saveProject, export: exportPng })[b.dataset.act]();
+  ({ new: openNewDlg, resize: openSizeDlg, import: () => $('#fileImg').click(), open: () => $('#fileProj').click(), save: saveProject, export: exportPng })[b.dataset.act]();
 });
 
 let toastT;
@@ -1233,11 +1329,11 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.close
 
 /* ---------- nouveau document ---------- */
 const FORMATS = [
+  { n: 'Écran', d: 'remplit l’écran à 100 %', w: 0, h: 0 },
   { n: 'A4 portrait', d: '1240 × 1754', w: 1240, h: 1754 },
   { n: 'A4 paysage', d: '1754 × 1240', w: 1754, h: 1240 },
   { n: 'A4 haute déf.', d: '2480 × 3508 (300 dpi)', w: 2480, h: 3508 },
   { n: 'Carré', d: '2048 × 2048', w: 2048, h: 2048 },
-  { n: 'Écran', d: 'taille de la tablette', w: 0, h: 0 },
   { n: 'Depuis une image', d: 'à la taille du modèle', img: true },
 ];
 let fmtSel = 0;
@@ -1247,7 +1343,7 @@ function openNewDlg() {
     const b = document.createElement('button');
     b.className = i === fmtSel ? 'on' : '';
     b.innerHTML = '<span></span><small></small>';
-    b.children[0].textContent = f.n; b.children[1].textContent = f.d;
+    b.children[0].textContent = f.n; b.children[1].textContent = f.w === 0 ? screenSize().join(' × ') + ' (écran)' : f.d;
     b.onclick = () => { fmtSel = i; l.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); };
     l.appendChild(b);
   });
@@ -1259,7 +1355,7 @@ $('#newOk').onclick = async () => {
   $('#newDlg').classList.remove('open');
   if (f.img) { newFromImage = true; $('#fileImg').click(); return; }
   let w = f.w, h = f.h;
-  if (!w) { const r = window.screen; const dpr = Math.min(2, window.devicePixelRatio || 1); w = Math.round(Math.max(r.width, r.height) * dpr); h = Math.round(Math.min(r.width, r.height) * dpr); if (innerHeight > innerWidth) [w, h] = [h, w]; }
+  if (!w) [w, h] = screenSize();
   await newTab();
   newDocument(w, h);
 };
@@ -1275,8 +1371,67 @@ function newDocument(w, h, withDefault = true) {
     const l1 = newLayer('Calque 1'); S.layers.push(l1); S.active = l1;
     rebuildStage(); renderLayers(); markDirty();
   }
-  fitView();
+  defaultView();
 }
+
+/* ---------- taille de la feuille (agrandir / réduire) ---------- */
+const MAX_SIDE = 8192, MAX_AREA = 16777216;   // limites des navigateurs (iPad compris)
+function swapCanvas(L, c) { L.canvas = c; L.ctx = c.getContext('2d'); applyLayerStyle(L); }
+function afterResize(dx, dy) {
+  stage.style.width = S.W + 'px'; stage.style.height = S.H + 'px';
+  resizeWorkCanvases(); rebuildStage();
+  // le dessin reste au même endroit à l'écran
+  S.view.x -= dx * S.view.s; S.view.y -= dy * S.view.s;
+  applyView(); renderLayers(); markDirty();
+}
+function resizeDoc(nw, nh, ax, ay) {
+  cancelStroke();
+  const dx = Math.round((nw - S.W) * ax), dy = Math.round((nh - S.H) * ay);
+  const old = new Map();
+  S.layers.forEach((L, i) => {
+    const c = mkCanvas(nw, nh), g = c.getContext('2d');
+    if (i === 0) {  // fond : la nouvelle surface prend la couleur du fond s'il est opaque
+      const p = L.ctx.getImageData(0, 0, 1, 1).data;
+      if (p[3] === 255) { g.fillStyle = rgbToHex(p[0], p[1], p[2]); g.fillRect(0, 0, nw, nh); }
+    }
+    g.drawImage(L.canvas, dx, dy);
+    old.set(L, L.canvas); swapCanvas(L, c);
+  });
+  pushUndo({ t: 'resize', old, W: S.W, H: S.H, dx, dy });
+  S.W = nw; S.H = nh;
+  afterResize(dx, dy);
+}
+let anchor = [0, 0];
+function openSizeDlg() {
+  const W0 = S.W, H0 = S.H;
+  $('#szCur').textContent = `Taille actuelle : ${W0} × ${H0} px`;
+  $('#szW').value = W0; $('#szH').value = H0;
+  const chips = $('#szChips'); chips.innerHTML = '';
+  const [sw, sh] = screenSize();
+  [['+25 %', 1.25, 1.25], ['+50 %', 1.5, 1.5], ['× 2', 2, 2], ['Largeur × 2', 2, 1], ['Hauteur × 2', 1, 2], ['Taille de l’écran', sw / W0, sh / H0]].forEach(([n, kx, ky]) => {
+    const b = document.createElement('button'); b.textContent = n;
+    b.onclick = () => { $('#szW').value = Math.round(W0 * kx); $('#szH').value = Math.round(H0 * ky); };
+    chips.appendChild(b);
+  });
+  const an = $('#szAnchor'); an.innerHTML = '';
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    const b = document.createElement('button');
+    b.className = anchor[0] === x / 2 && anchor[1] === y / 2 ? 'on' : '';
+    b.onclick = () => { anchor = [x / 2, y / 2]; an.querySelectorAll('button').forEach(o => o.classList.remove('on')); b.classList.add('on'); };
+    an.appendChild(b);
+  }
+  $('#sizeDlg').classList.add('open');
+}
+$('#szOk').onclick = async () => {
+  const w = Math.round(+$('#szW').value), h = Math.round(+$('#szH').value);
+  if (!(w >= 64 && h >= 64 && w <= MAX_SIDE && h <= MAX_SIDE)) return toast(`Largeur et hauteur entre 64 et ${MAX_SIDE} px`);
+  if (w * h > MAX_AREA) return toast('Feuille trop grande pour la tablette (16 millions de pixels max)');
+  if (w === S.W && h === S.H) { $('#sizeDlg').classList.remove('open'); return; }
+  $('#sizeDlg').classList.remove('open');
+  if ((w < S.W || h < S.H) && !(await ask('Réduire la feuille ?', 'Les parties du dessin qui dépassent seront coupées (annulable).'))) return;
+  resizeDoc(w, h, anchor[0], anchor[1]);
+  toast(`Feuille : ${w} × ${h} px`);
+};
 
 /* ---------- import d'un modèle ---------- */
 function loadImage(file) {
@@ -1391,7 +1546,7 @@ async function activateDoc(d) {
     if (!d.loaded) {
       const data = await DB.get('doc:' + d.id).catch(() => null);
       if (data && data.layers && data.layers.length) await restore(data);
-      else newDocument(1240, 1754);
+      else newDocument(...screenSize());
       d.loaded = true; d.dirty = false;
     }
     showDoc(); saveTabs();
@@ -1422,7 +1577,7 @@ async function closeTab(d) {
   if (d === cur) {
     const next = docs[i + 1] || docs[i - 1];
     if (next) await activateDoc(next);
-    else { await newTab(); newDocument(1240, 1754); }
+    else { await newTab(); newDocument(...screenSize()); }
   }
   docs.splice(docs.indexOf(d), 1);
   if (d.loaded) unloadDoc(d);
@@ -1466,7 +1621,7 @@ async function restore(data) {
     S.layers.push(L);
   }
   S.active = S.layers[clamp(data.active ?? S.layers.length - 1, 0, S.layers.length - 1)];
-  rebuildStage(); renderLayers(); fitView();
+  rebuildStage(); renderLayers(); defaultView();
 }
 const safeName = () => (cur.name || 'dessin').replace(/[\\/:*?"<>|]+/g, '_');
 async function shareOrDownload(blob, filename) {
@@ -1523,7 +1678,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.d
     let old = null;
     try { old = await DB.get('current'); } catch {}
     if (old && old.layers && old.layers.length) { await restore(old); markDirty(); }
-    else newDocument(1240, 1754);
+    else newDocument(...screenSize());
     showDoc();
   }
   syncSliders();
