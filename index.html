@@ -58,6 +58,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #opts .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
 #opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 #toolName{font-weight:600;color:var(--text)}
+#layerChipBtn{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);max-width:200px}
+#layerChipBtn svg{width:16px;height:16px;color:var(--accent);flex:none}
+#layerChip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- barre d'outils gauche ---------- */
 #tools{position:fixed;left:0;top:var(--headH);bottom:0;width:calc(var(--toolsW) + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
@@ -176,6 +180,7 @@ input[type=file]{display:none}
   .tb{min-width:38px;height:40px;padding:0 7px}
   #zoomBtn{min-width:50px;padding:0 4px;font-size:13px}
   #importBtn{display:none}
+  #toolName{order:-2} #layerChipBtn{order:-1;margin-left:0;max-width:130px}
   .tab{max-width:150px;height:34px}
   #tools{padding:6px 5px calc(6px + var(--safe-b)) calc(5px + var(--safe-l));gap:2px}
   .tool{width:42px;height:42px;border-radius:10px}
@@ -489,7 +494,14 @@ function renderLayers() {
     drawThumb(L);
     row.querySelector('.eye').onclick = e => { e.stopPropagation(); L.visible = !L.visible; applyLayerStyle(L); renderLayers(); markDirty(); };
     row.querySelector('.lock').onclick = e => { e.stopPropagation(); L.locked = !L.locked; renderLayers(); markDirty(); };
-    row.onclick = () => { S.active = L; renderLayers(); };
+    // sélection à l'appui (doigt, stylet ou souris) : le « clic » n'est pas toujours envoyé sur tactile
+    let down = null;
+    row.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    row.addEventListener('pointerup', e => {
+      if (e.target.closest('.ic') || L === S.active) return;
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;   // défilement de la liste
+      S.active = L; renderLayers();
+    });
     nm.addEventListener('pointerup', () => {   // double-tape sur le nom = renommer
       const now = Date.now();
       if (now - (L.lastTap || 0) < 400) { L.lastTap = 0; renameLayer(L); }
@@ -506,6 +518,13 @@ function renderLayers() {
   $('#lyDown').disabled = idx <= 0;
   $('#lyMerge').disabled = idx <= 0;
   $('#lyDel').disabled = S.layers.length <= 1;
+  updateLayerChip();
+}
+// rappel du calque actif dans la barre d'options (tape = ouvrir les calques)
+function updateLayerChip() {
+  const c = $('#layerChip'); if (!c) return;
+  const A = S.active;
+  c.textContent = A ? A.name + (A.locked ? ' 🔒' : '') + (A.visible ? '' : ' (masqué)') : '—';
 }
 function drawThumb(L) {
   if (!L.thumb || !L.canvas.width) return;
@@ -1199,6 +1218,12 @@ function renderOpts() {
   if (S.tool === 'fill') { range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers'); }
   if (S.tool === 'pick') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Touchez le dessin pour prendre une couleur'; o.appendChild(h); }
   if (S.tool === 'hand') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Glissez pour déplacer, pincez pour zoomer'; o.appendChild(h); }
+  const chip = document.createElement('button');
+  chip.id = 'layerChipBtn'; chip.title = 'Calque actif';
+  chip.innerHTML = '<svg><use href="#i-layers"/></svg><span id="layerChip"></span>';
+  chip.onclick = () => { $('#layers').classList.remove('hidden'); $('#layersBtn').classList.add('on'); };
+  o.appendChild(chip);
+  updateLayerChip();
 }
 
 /* ---------- curseurs verticaux taille / opacité ---------- */
