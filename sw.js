@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors connexion une fois ouverte.
 // Changer VERSION à chaque mise à jour pour forcer le rafraîchissement.
-const VERSION = 'atelier-v1';
+const VERSION = 'atelier-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

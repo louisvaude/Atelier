@@ -66,6 +66,17 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   background-color:#fff;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);
   background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0}
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#gridCv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
+#gridPop{top:calc(56px + var(--safe-t));right:calc(8px + var(--safe-r));width:280px;padding:14px}
+#gridPop label{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--muted)}
+#gridPop label span:first-child{width:70px}
+#gridPop input[type=range]{flex:1;accent-color:var(--accent)}
+#gridPop input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+#gridPop .val{min-width:44px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+#gridPop .chips{display:flex;gap:8px}
+#gridPop .chips button{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+#gridPop .chips button.on{outline:2px solid var(--accent);outline-offset:2px}
+#gridPop p{margin:8px 0 0;font-size:12px;color:var(--muted)}
 #cursor{position:absolute;border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(255,255,255,.7);border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 
 /* ---------- panneau calques ---------- */
@@ -164,7 +175,8 @@ input[type=file]{display:none}
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/></symbol>
   <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></symbol>
-  <symbol id="i-clear" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
+  <symbol id="i-clear"viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
 </svg>
 
 <header id="top">
@@ -174,6 +186,7 @@ input[type=file]{display:none}
   <button class="tb" id="undoBtn" title="Annuler (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
   <button class="tb" id="redoBtn" title="Rétablir (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
   <button class="tb" id="zoomBtn" title="Ajuster à l'écran">100 %</button>
+  <button class="tb" id="gridBtn" title="Grille (#)"><svg><use href="#i-grid"/></svg></button>
   <button class="tb" id="penBtn" title="Stylet seul : les doigts déplacent / zooment"><svg><use href="#i-pen"/></svg></button>
   <button class="tb" id="importBtn" title="Importer un modèle"><svg><use href="#i-image"/></svg></button>
   <button class="tb on" id="layersBtn" title="Calques"><svg><use href="#i-layers"/></svg></button>
@@ -199,6 +212,7 @@ input[type=file]{display:none}
 
 <main id="viewport">
   <div id="stage"></div>
+  <canvas id="gridCv"></canvas>
   <div id="cursor"></div>
 </main>
 
@@ -247,6 +261,15 @@ input[type=file]{display:none}
   <div class="sw" id="palette"></div>
   <div class="poprow">Récentes</div>
   <div class="sw" id="recent"></div>
+</div>
+
+<div class="pop" id="gridPop">
+  <label><span>Afficher</span><input type="checkbox" id="gridOn"></label>
+  <label><span>Case</span><input type="range" id="gridSize" min="10" max="300" step="5"><span class="val" id="gridSizeVal"></span></label>
+  <label><span>Repères</span><input type="range" id="gridMajor" min="0" max="10" step="1"><span class="val" id="gridMajorVal"></span></label>
+  <label><span>Opacité</span><input type="range" id="gridOp" min="10" max="100" step="5"><span class="val" id="gridOpVal"></span></label>
+  <label><span>Couleur</span><span class="chips" id="gridColors"></span></label>
+  <p>La grille sert de guide : elle n'apparaît pas dans l'image exportée.</p>
 </div>
 
 <div class="backdrop" id="newDlg">
@@ -513,7 +536,84 @@ function applyView() {
   const v = S.view;
   stage.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`;
   $('#zoomBtn').textContent = Math.round(v.s * 100) + ' %';
+  drawGrid();
 }
+
+/* ---------- grille (guide affiché par-dessus, jamais exportée) ---------- */
+const GRID_COLORS = ['#000000', '#1e90ff', '#e5364b', '#ffffff'];
+const GRID = Object.assign({ on: false, size: 50, major: 5, opacity: 0.35, color: '#000000' }, LS.get('grid', {}));
+const gridCv = $('#gridCv');
+let gridRaf = 0;
+function drawGrid() {
+  if (gridRaf) return;
+  gridRaf = requestAnimationFrame(() => { gridRaf = 0; paintGrid(); });
+}
+function paintGrid() {
+  gridCv.style.display = GRID.on ? 'block' : 'none';
+  $('#gridBtn').classList.toggle('on', GRID.on);
+  if (!GRID.on) return;
+  const r = viewport.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
+  if (gridCv.width !== cw || gridCv.height !== ch) { gridCv.width = cw; gridCv.height = ch; }
+  const g = gridCv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cw, ch);
+  const v = S.view, step = GRID.size * v.s;
+  // trop serré à l'écran : on n'affiche que les repères
+  const minorOk = step >= 6, majorStep = GRID.major > 1 ? GRID.major : 0;
+  if (!minorOk && (!majorStep || step * majorStep < 6)) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // zone visible de la feuille (en px écran)
+  const x0 = Math.max(0, v.x), y0 = Math.max(0, v.y);
+  const x1 = Math.min(r.width, v.x + S.W * v.s), y1 = Math.min(r.height, v.y + S.H * v.s);
+  if (x1 <= x0 || y1 <= y0) return;
+  const lw = 1 / dpr, snap = p => Math.round(p * dpr) / dpr + lw / 2;
+  const lines = (major) => {
+    g.beginPath();
+    const iStart = Math.max(0, Math.ceil((x0 - v.x) / step)), iEnd = Math.floor((x1 - v.x) / step);
+    for (let i = iStart; i <= iEnd; i++) {
+      const isMajor = majorStep && i % majorStep === 0;
+      if (major !== !!isMajor || (!major && !minorOk)) continue;
+      const x = snap(v.x + i * step); g.moveTo(x, y0); g.lineTo(x, y1);
+    }
+    const jStart = Math.max(0, Math.ceil((y0 - v.y) / step)), jEnd = Math.floor((y1 - v.y) / step);
+    for (let j = jStart; j <= jEnd; j++) {
+      const isMajor = majorStep && j % majorStep === 0;
+      if (major !== !!isMajor || (!major && !minorOk)) continue;
+      const y = snap(v.y + j * step); g.moveTo(x0, y); g.lineTo(x1, y);
+    }
+    g.stroke();
+  };
+  g.strokeStyle = GRID.color;
+  g.lineWidth = lw; g.globalAlpha = GRID.opacity * 0.7; lines(false);
+  if (majorStep) { g.lineWidth = Math.max(lw, 1.5); g.globalAlpha = Math.min(1, GRID.opacity * 1.3); lines(true); }
+}
+function setGrid(patch) {
+  Object.assign(GRID, patch); LS.set('grid', GRID);
+  syncGridPop(); drawGrid();
+}
+function syncGridPop() {
+  $('#gridOn').checked = GRID.on;
+  $('#gridSize').value = GRID.size; $('#gridSizeVal').textContent = GRID.size + ' px';
+  $('#gridMajor').value = GRID.major; $('#gridMajorVal').textContent = GRID.major > 1 ? '/ ' + GRID.major : 'non';
+  $('#gridOp').value = Math.round(GRID.opacity * 100); $('#gridOpVal').textContent = Math.round(GRID.opacity * 100) + '%';
+  document.querySelectorAll('#gridColors button').forEach(b => b.classList.toggle('on', b.dataset.c === GRID.color));
+}
+GRID_COLORS.forEach(c => {
+  const b = document.createElement('button'); b.style.background = c; b.dataset.c = c;
+  b.onclick = () => setGrid({ color: c, on: true });
+  $('#gridColors').appendChild(b);
+});
+$('#gridOn').onchange = e => setGrid({ on: e.target.checked });
+$('#gridSize').oninput = e => setGrid({ size: +e.target.value, on: true });
+$('#gridMajor').oninput = e => setGrid({ major: +e.target.value });
+$('#gridOp').oninput = e => setGrid({ opacity: e.target.value / 100, on: true });
+// 1re tape : affiche la grille et ouvre ses réglages ; tape suivante : ferme les réglages
+$('#gridBtn').onclick = () => {
+  if (!GRID.on) setGrid({ on: true });
+  togglePop('#gridPop');
+};
+syncGridPop();
 function fitView() {
   const r = viewport.getBoundingClientRect();
   const s = Math.min((r.width - 40) / S.W, (r.height - 40) / S.H);
@@ -945,6 +1045,7 @@ document.addEventListener('keydown', e => {
     syncSliders(); saveToolPrefs();
   }
   if (k === '0') fitView();
+  if (k === '#' || k === "'") setGrid({ on: !GRID.on });
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
 
@@ -1085,7 +1186,7 @@ $('#colorBtn').onclick = e => { e.stopPropagation(); togglePop('#colorPop'); };
    ===================================================================== */
 function closePops() { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); }
 function togglePop(sel) { const p = $(sel), o = p.classList.contains('open'); closePops(); if (!o) p.classList.add('open'); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#menuBtn') && !e.target.closest('#colorBtn')) closePops(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#menuBtn') && !e.target.closest('#colorBtn') && !e.target.closest('#gridBtn')) closePops(); });
 $('#menuBtn').onclick = () => togglePop('#menu');
 $('#layersBtn').onclick = () => { $('#layers').classList.toggle('hidden'); $('#layersBtn').classList.toggle('on', !$('#layers').classList.contains('hidden')); };
 $('#importBtn').onclick = () => $('#fileImg').click();
