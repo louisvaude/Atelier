@@ -3,7 +3,7 @@
   "short_name": "Atelier",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#1e1f24",
   "theme_color": "#1e1f24",
