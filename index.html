@@ -55,6 +55,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   background:rgba(30,31,36,.92);border-bottom:1px solid var(--line);z-index:15;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
 #opts::-webkit-scrollbar{display:none}
 #opts label{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+#opts select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;height:32px;padding:0 6px;font:inherit}
 #opts input[type=range]{width:120px;accent-color:var(--accent)}
 #opts .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
 #opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
@@ -430,7 +431,7 @@ const TOOLS = {
   smudge: { name: 'Fondu',      size: 40,  opacity: 0.6,  smooth: 0.3,  pSize: true,  spacing: 0.1 },
   eraser: { name: 'Gomme',      size: 30,  opacity: 1,    hardness: 0.8, smooth: 0.25, pSize: true,  pOp: false, spacing: 0.08 },
   texture:{ name: 'Texture',    size: 60,  opacity: 1,    hardness: 0.6, smooth: 0.3,  pSize: true,  pOp: false, spacing: 0.08, tex: 'papier', scale: 1 },
-  vector: { name: 'Tracé',      size: 6,   pSize: true, smooth: 0.4 },
+  vector: { name: 'Tracé',      size: 6,   pSize: true, smooth: 0.4, shape: 'free' },
   select: { name: 'Sélection' },
   fill:   { name: 'Remplissage', tolerance: 40, allLayers: true, useTex: false, tex: 'papier', texScale: 1 },
   pick:   { name: 'Pipette' },
@@ -1234,7 +1235,8 @@ function floodFill(p) {
    Nœud : { x, y, p (pression), ix, iy (poignée d'entrée), ox, oy (poignée
    de sortie), c (angle vif) } ; tracé : { color, width, pressure, nodes }.
    ===================================================================== */
-const clonePath = P => ({ color: P.color, width: P.width, pressure: P.pressure, nodes: P.nodes.map(n => ({ ...n })) });
+const clonePath = P => ({ color: P.color, width: P.width, pressure: P.pressure, closed: !!P.closed, nodes: P.nodes.map(n => ({ ...n })) });
+const segCount = P => P.nodes.length < 2 ? 0 : P.closed ? P.nodes.length : P.nodes.length - 1;
 const clonePaths = list => list.map(clonePath);
 const vecWidth = (P, p) => Math.max(0.5, P.pressure ? P.width * (0.15 + 0.85 * p) : P.width);
 const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
@@ -1243,8 +1245,8 @@ function pathSamples(P) {
   if (P._s) return P._s;
   const N = P.nodes, out = [];
   if (N.length === 1) out.push({ x: N[0].x, y: N[0].y, w: vecWidth(P, N[0].p), seg: 0, t: 0 });
-  for (let i = 0; i < N.length - 1; i++) {
-    const a = N[i], b = N[i + 1];
+  for (let i = 0; i < segCount(P); i++) {
+    const a = N[i], b = N[(i + 1) % N.length];
     const len = Math.hypot(a.ox - a.x, a.oy - a.y) + Math.hypot(b.ix - a.ox, b.iy - a.oy) + Math.hypot(b.x - b.ix, b.y - b.iy);
     const n = Math.max(2, Math.ceil(len / 2));
     for (let k = i ? 1 : 0; k <= n; k++) {
@@ -1424,19 +1426,106 @@ function vecTarget() {
   toast(`Nouveau calque « ${L.name} » : les tracés y restent modifiables`);
   return L;
 }
+/* ---------- formes ---------- */
+const SHAPES = [['free', 'Main levée'], ['line', 'Ligne'], ['circle', 'Cercle'], ['ellipse', 'Ellipse'], ['square', 'Carré'], ['rect', 'Rectangle'],
+                ['triangle', 'Triangle'], ['diamond', 'Losange'], ['hexagon', 'Hexagone'], ['star', 'Étoile']];
+// polygone fermé : côtés droits (poignées au tiers, angles vifs)
+function polyNodes(V) {
+  return V.map((q, i) => {
+    const a = V[(i - 1 + V.length) % V.length], b = V[(i + 1) % V.length];
+    return { x: q.x, y: q.y, p: 1, ix: q.x + (a.x - q.x) / 3, iy: q.y + (a.y - q.y) / 3, ox: q.x + (b.x - q.x) / 3, oy: q.y + (b.y - q.y) / 3, c: true };
+  });
+}
+// ellipse : 4 points et poignées (approximation classique du cercle par des Bézier)
+function ellipseNodes(cx, cy, rx, ry) {
+  const k = 0.5523;
+  return [
+    { x: cx + rx, y: cy, ix: cx + rx, iy: cy - k * ry, ox: cx + rx, oy: cy + k * ry },
+    { x: cx, y: cy + ry, ix: cx + k * rx, iy: cy + ry, ox: cx - k * rx, oy: cy + ry },
+    { x: cx - rx, y: cy, ix: cx - rx, iy: cy + k * ry, ox: cx - rx, oy: cy - k * ry },
+    { x: cx, y: cy - ry, ix: cx - k * rx, iy: cy - ry, ox: cx + k * rx, oy: cy - ry },
+  ].map(n => ({ ...n, p: 1, c: false }));
+}
+// forme tracée en glissant d'un coin à l'autre (cercle et carré : côtés égaux)
+function shapeNodes(kind, a, b) {
+  if (kind === 'line') return { nodes: lineNodes(a, b, 1), closed: false };
+  let dx = b.x - a.x, dy = b.y - a.y;
+  if (kind === 'circle' || kind === 'square') { const d = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * d; dy = Math.sign(dy || 1) * d; }
+  const x0 = Math.min(a.x, a.x + dx), x1 = Math.max(a.x, a.x + dx), y0 = Math.min(a.y, a.y + dy), y1 = Math.max(a.y, a.y + dy);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+  const ring = (n, r2, start) => Array.from({ length: n }, (_, i) => {
+    const t = start + i * TAU / n, r = r2 && i % 2 ? r2 : 1;
+    return { x: cx + rx * r * Math.cos(t), y: cy + ry * r * Math.sin(t) };
+  });
+  const V = { square: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }],
+              triangle: [{ x: cx, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }],
+              diamond: [{ x: cx, y: y0 }, { x: x1, y: cy }, { x: cx, y: y1 }, { x: x0, y: cy }],
+              hexagon: ring(6, 0, 0), star: ring(10, 0.45, -Math.PI / 2) };
+  V.rect = V.square;
+  if (kind === 'circle' || kind === 'ellipse') return { nodes: ellipseNodes(cx, cy, rx, ry), closed: true };
+  return { nodes: polyNodes(V[kind]), closed: true };
+}
+// reconnaissance d'une forme dessinée à main levée (trait fermé + pause)
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let max = 0, idx = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs((b.x - a.x) * (a.y - pts[i].y) - (a.x - pts[i].x) * (b.y - a.y)) / L;
+    if (d > max) { max = d; idx = i; }
+  }
+  if (max <= eps) return [a, b];
+  return rdp(pts.slice(0, idx + 1), eps).slice(0, -1).concat(rdp(pts.slice(idx), eps));
+}
+function recognizeShape(raw) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of raw) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.max(1, (x1 - x0) / 2), ry = Math.max(1, (y1 - y0) / 2), diag = Math.hypot(x1 - x0, y1 - y0);
+  // proche d'une ellipse ?
+  const eErr = raw.reduce((s, q) => s + Math.abs(Math.hypot((q.x - cx) / rx, (q.y - cy) / ry) - 1), 0) / raw.length;
+  // sinon : sommets du polygone (les points presque alignés sont retirés)
+  // boucle fermée : coupée au point le plus éloigné du départ, chaque moitié simplifiée
+  let far = 0;
+  raw.forEach((q, i) => { if (Math.hypot(q.x - raw[0].x, q.y - raw[0].y) > Math.hypot(raw[far].x - raw[0].x, raw[far].y - raw[0].y)) far = i; });
+  let V = rdp(raw.slice(0, far + 1), diag * 0.06).slice(0, -1).concat(rdp([...raw.slice(far), raw[0]], diag * 0.06).slice(0, -1));
+  for (let changed = true; changed && V.length > 3;) {
+    changed = false;
+    for (let i = 0; i < V.length && V.length > 3; i++) {
+      const a = V[(i - 1 + V.length) % V.length], q = V[i], b = V[(i + 1) % V.length];
+      const u = v2.norm(v2.sub(q, a)), w = v2.norm(v2.sub(b, q));
+      if (Math.acos(clamp(v2.dot(u, w), -1, 1)) < 0.5 || Math.hypot(q.x - a.x, q.y - a.y) < diag * 0.08) { V.splice(i, 1); changed = true; break; }
+    }
+  }
+  if (eErr < 0.1 || V.length > 6) {
+    if (rx / ry > 0.8 && rx / ry < 1.25) { const r = (rx + ry) / 2; return ellipseNodes(cx, cy, r, r); }
+    return ellipseNodes(cx, cy, rx, ry);
+  }
+  if (V.length === 4) {
+    // côtés presque horizontaux / verticaux : rectangle (ou carré) bien droit
+    const axis = V.every((q, i) => { const b = V[(i + 1) % 4], t = Math.abs(Math.atan2(b.y - q.y, b.x - q.x)) % (Math.PI / 2); return t < 0.26 || t > Math.PI / 2 - 0.26; });
+    if (axis) {
+      if (rx / ry > 0.85 && rx / ry < 1.18) { const r = (rx + ry) / 2; return polyNodes([{ x: cx - r, y: cy - r }, { x: cx + r, y: cy - r }, { x: cx + r, y: cy + r }, { x: cx - r, y: cy + r }]); }
+      return polyNodes([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]);
+    }
+  }
+  return polyNodes(V.map(q => ({ x: q.x, y: q.y })));
+}
+
 function vecBegin(p) {
   const L = vecTarget(); if (!L) return false;
   const T = TOOLS.vector;
   VS = { L, T, raw: [p], snapped: false, hold: { x: p.x, y: p.y }, len: 0 };
+  if (T.shape && T.shape !== 'free') { VS.shape = T.shape; VS.a = VS.b = p; }
   strokeCtx.clearRect(0, 0, S.W, S.H);
   strokeCv.style.opacity = L.opacity; strokeCv.style.mixBlendMode = 'normal';
   L.canvas.after(strokeCv);
-  vecHoldTimer();
-  vecPreview();
+  if (!VS.shape) { vecHoldTimer(); vecPreview(); }
   return true;
 }
 const vecPreviewPath = () => {
   const T = VS.T, r = VS.raw;
+  if (VS.shape) return { color: S.color, width: T.size, pressure: false, ...shapeNodes(VS.shape, VS.a, VS.b) };
+  if (VS.snapped === 'shape') return { color: S.color, width: T.size, pressure: false, closed: true, nodes: VS.rec };
   if (VS.snapped) return { color: S.color, width: T.size, pressure: T.pSize, nodes: lineNodes(r[0], r[r.length - 1], VS.pAvg) };
   // aperçu : la ligne brute, telle que dessinée
   return { color: S.color, width: T.size, pressure: T.pSize,
@@ -1446,19 +1535,27 @@ function vecPreview() {
   strokeCtx.clearRect(0, 0, S.W, S.H);
   drawPath(strokeCtx, vecPreviewPath());
 }
-// pause en fin de trait (stylet immobile) = ligne droite
+// pause en fin de trait (stylet immobile) : trait fermé = forme reconnue, sinon ligne droite
 function vecHoldTimer() {
   clearTimeout(VS.holdT);
   if (VS.snapped) return;
   VS.holdT = setTimeout(() => {
     if (!VS || VS.snapped || VS.len * S.view.s < 20) return;
-    VS.snapped = true;
+    const r = VS.raw, a = r[0], e = r[r.length - 1], gap = Math.hypot(e.x - a.x, e.y - a.y);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const q of r) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    const diag = Math.hypot(x1 - x0, y1 - y0);
+    if (gap < Math.max(40 / S.view.s, diag * 0.25) && VS.len > diag * 1.5) { VS.snapped = 'shape'; VS.rec = recognizeShape(r); }
+    else if (gap * S.view.s >= 20) VS.snapped = 'line';
+    else return;   // départ et arrivée confondus sans forme fermée : on garde le trait tel quel
     VS.pAvg = VS.raw.reduce((s, q) => s + q.p, 0) / VS.raw.length;
     if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
     vecPreview();
   }, 450);
 }
 function vecMove(p) {
+  if (VS.shape) { VS.b = p; vecPreview(); return; }
+  if (VS.snapped === 'shape') return;
   const r = VS.raw, last = r[r.length - 1];
   VS.len += Math.hypot(p.x - last.x, p.y - last.y);
   if (VS.snapped) { VS.raw = [r[0], p]; vecPreview(); return; }
@@ -1473,8 +1570,17 @@ function vecEnd() {
   const { L, T, raw } = VS;
   clearTimeout(VS.holdT);
   strokeCv.remove(); strokeCtx.clearRect(0, 0, S.W, S.H);
-  let nodes;
-  if (VS.snapped) nodes = lineNodes(raw[0], raw[raw.length - 1], VS.pAvg);
+  let nodes, closed = false, pressure = T.pSize;
+  if (VS.shape) {
+    const { a, b, shape } = VS; VS = null;
+    if (Math.hypot(b.x - a.x, b.y - a.y) * S.view.s < 4) return;   // simple tape : rien
+    pushVecUndo(L);
+    const P = { color: S.color, width: T.size, pressure: false, ...shapeNodes(shape, a, b) };
+    L.paths.push(P); drawPath(L.ctx, P); scheduleThumb(L); markDirty();
+    return;
+  }
+  if (VS.snapped === 'shape') { nodes = VS.rec; closed = true; pressure = false; }
+  else if (VS.snapped) nodes = lineNodes(raw[0], raw[raw.length - 1], VS.pAvg);
   else {
     // tolérance en pixels d'écran : le lissage paraît le même quel que soit le zoom
     const tol = (1 + T.smooth * 7) / S.view.s;
@@ -1487,7 +1593,7 @@ function vecEnd() {
   }
   VS = null;
   pushVecUndo(L);
-  const P = { color: S.color, width: T.size, pressure: T.pSize, nodes };
+  const P = { color: S.color, width: T.size, pressure, closed, nodes };
   L.paths.push(P);
   drawPath(L.ctx, P);
   scheduleThumb(L); markDirty();
@@ -1521,6 +1627,7 @@ function vecEraseEnd(cancel) {
 /* ---------- outil Sélection ---------- */
 let SEL = null;   // { L, P, node }
 let SD = null;    // glisser en cours
+let selAdd = false;   // mode « Ajouter des points »
 let selTap = null;
 const vecUi = $('#vecUi');
 const hitR = e => (e && e.pointerType === 'touch' ? 20 : 12) / S.view.s;   // rayon de toucher, en px du dessin
@@ -1563,7 +1670,7 @@ function selDown(p, e) {
   }
   if (hit && hit.kind === 'node') {
     // double-tape sur un point = le supprimer
-    if (selTap && selTap.P === SEL.P && selTap.i === hit.i && now - selTap.t < 400 && SEL.P.nodes.length > 2) {
+    if (selTap && selTap.P === SEL.P && selTap.i === hit.i && now - selTap.t < 400 && SEL.P.nodes.length > (SEL.P.closed ? 3 : 2)) {
       pushVecUndo(SEL.L); SEL.P.nodes.splice(hit.i, 1); delete SEL.P._s;
       selTap = null; renderVector(SEL.L); markDirty(); setSel({ ...SEL, node: null }); return false;
     }
@@ -1573,6 +1680,16 @@ function selDown(p, e) {
   if (!hit) {
     const h = hitPath(p, r);
     if (!h) { selTap = null; setSel(null); return false; }
+    // mode « Ajouter des points » : appui sur le tracé = nouveau point, qu'on tire aussitôt pour modifier la forme
+    if (selAdd && h.P.nodes.length > 1) {
+      if (S.active !== h.L) { S.active = h.L; renderLayers(); }
+      const snap = clonePaths(h.L.paths), i = splitPath(h.P, h.s.seg, h.s.t);
+      selTap = null; renderVector(h.L);
+      setSel({ L: h.L, P: h.P, node: i });
+      SD = { kind: 'node', i, L: h.L, P: h.P, start: p, snap, orig: clonePath(h.P), moved: false, added: true };
+      drawVecUi();
+      return true;
+    }
     // double-tape sur le tracé déjà choisi = ajouter un point
     if (SEL && h.P === SEL.P && selTap && selTap.P === h.P && selTap.i == null && now - selTap.t < 400) {
       pushVecUndo(h.L); const i = splitPath(h.P, h.s.seg, h.s.t);
@@ -1602,7 +1719,7 @@ function selMove(p) {
     const hx = (isOut ? o.ox : o.ix) + dx, hy = (isOut ? o.oy : o.iy) + dy;
     if (isOut) { n.ox = hx; n.oy = hy; } else { n.ix = hx; n.iy = hy; }
     // point arrondi : l'autre poignée reste alignée (même longueur qu'avant)
-    const other = isOut ? i > 0 : i < P.nodes.length - 1;
+    const other = P.closed || (isOut ? i > 0 : i < P.nodes.length - 1);
     if (!o.c && other) {
       const len = isOut ? Math.hypot(o.ix - o.x, o.iy - o.y) : Math.hypot(o.ox - o.x, o.oy - o.y);
       const d = v2.norm({ x: n.x - hx, y: n.y - hy });
@@ -1614,13 +1731,13 @@ function selMove(p) {
 }
 function selUp(cancel) {
   const d = SD; SD = null;
-  if (!d || !d.moved) return;
+  if (!d || (!d.moved && !d.added)) return;
   if (cancel) { d.L.paths = d.snap; SEL = null; renderVector(d.L); drawVecUi(); return; }
   pushUndo({ t: 'vec', L: d.L, paths: d.snap }); markDirty();
 }
 // coupe un segment en deux (de Casteljau) : la forme ne change pas
 function splitPath(P, i, t) {
-  const a = P.nodes[i], b = P.nodes[i + 1];
+  const a = P.nodes[i], b = P.nodes[(i + 1) % P.nodes.length];
   const L1 = (u, v) => ({ x: u.x + (v.x - u.x) * t, y: u.y + (v.y - u.y) * t });
   const p0 = a, p1 = { x: a.ox, y: a.oy }, p2 = { x: b.ix, y: b.iy }, p3 = b;
   const q0 = L1(p0, p1), q1 = L1(p1, p2), q2 = L1(p2, p3), r0 = L1(q0, q1), r1 = L1(q1, q2), s = L1(r0, r1);
@@ -1647,7 +1764,8 @@ function drawVecUi() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const curve = () => {
     g.beginPath(); g.moveTo(X(N[0].x), Y(N[0].y));
-    for (let i = 0; i < N.length - 1; i++) g.bezierCurveTo(X(N[i].ox), Y(N[i].oy), X(N[i + 1].ix), Y(N[i + 1].iy), X(N[i + 1].x), Y(N[i + 1].y));
+    for (let i = 0; i < segCount(SEL.P); i++) { const b = N[(i + 1) % N.length]; g.bezierCurveTo(X(N[i].ox), Y(N[i].oy), X(b.ix), Y(b.iy), X(b.x), Y(b.y)); }
+    if (SEL.P.closed) g.closePath();
   };
   curve(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3.5; g.stroke();
   curve(); g.strokeStyle = '#3d6fb8'; g.lineWidth = 1.5; g.stroke();
@@ -1876,7 +1994,17 @@ function renderOpts() {
   if (S.tool === 'texture') { texButton(); range('Échelle', 'scale', 0.25, 4, 0.05, pct); }
   if ('hardness' in T) range('Dureté', 'hardness', 0, 0.95, 0.05, pct);
   if (S.tool === 'air') range('Débit', 'flow', 0.01, 0.3, 0.01, pct);
-  if ('smooth' in T) range('Lissage', 'smooth', 0, 0.9, 0.05, pct);
+  const freeVec = S.tool !== 'vector' || T.shape === 'free';
+  if (S.tool === 'vector') {
+    const lab = document.createElement('label');
+    lab.innerHTML = '<span>Forme</span><select class="shapeSel"></select>';
+    const sel = lab.children[1];
+    for (const [id, n] of SHAPES) { const op = document.createElement('option'); op.value = id; op.textContent = n; sel.appendChild(op); }
+    sel.value = T.shape || 'free';
+    sel.onchange = () => { T.shape = sel.value; saveToolPrefs(); renderOpts(); };
+    o.appendChild(lab);
+  }
+  if ('smooth' in T && freeVec) range('Lissage', 'smooth', 0, 0.9, 0.05, pct);
   if (S.tool === 'smudge') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Étire et mélange les couleurs du calque actif'; o.appendChild(h); }
   if (S.tool === 'fill') {
     range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers');
@@ -1884,9 +2012,17 @@ function renderOpts() {
     if (T.useTex) { texButton(); range('Taille de la texture', 'texScale', 0.25, 4, 0.05, pct); }
   }
   const hint = txt => { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = txt; o.appendChild(h); };
-  if (S.tool === 'vector') { check('Pression', 'pSize'); hint('Pause en fin de trait = ligne droite'); }
+  if (S.tool === 'vector') {
+    if (freeVec) { check('Pression', 'pSize'); hint('Pause en fin de trait : ligne droite, ou forme si le trait est fermé'); }
+    else hint(T.shape === 'line' ? 'Glissez d\'un bout à l\'autre' : 'Glissez d\'un coin à l\'autre');
+  }
   if (S.tool === 'select') {
-    if (!selValid()) hint('Touchez un tracé pour le modifier · double-tape : ajouter / supprimer un point');
+    const ab = document.createElement('button');
+    ab.className = 'tb' + (selAdd ? ' on' : ''); ab.title = 'Appuyer sur un tracé ajoute un point, à tirer aussitôt pour modifier la forme';
+    ab.innerHTML = '<svg><use href="#i-plus"/></svg><span>Ajouter des points</span>'; ab.style.gap = '4px';
+    ab.onclick = () => { selAdd = !selAdd; renderOpts(); toast(selAdd ? 'Appuyez sur un tracé pour y ajouter un point, puis tirez-le' : 'Ajout de points terminé'); };
+    o.appendChild(ab);
+    if (!selValid()) hint(selAdd ? 'Appuyez sur un tracé et tirez' : 'Touchez un tracé pour le modifier · double-tape : ajouter / supprimer un point');
     else {
       const P = SEL.P, L = SEL.L;
       // une seule étape d'annulation par réglage
