@@ -852,6 +852,17 @@ function rng(seed) {   // aléatoire reproductible
 }
 const smooth01 = (e0, e1, v) => { const t = clamp((v - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 // distance à la ligne la plus proche pour un motif de période p (p divise 128 → raccord parfait)
+// bruit lissé raccordable : grille gx × gy de valeurs aléatoires, bouclée sur 128 px
+function pnoise(r, gx, gy) {
+  const g = Array.from({ length: gx * gy }, () => r());
+  const at = (i, j) => g[((j % gy + gy) % gy) * gx + ((i % gx + gx) % gx)];
+  return (x, y) => {
+    const u = x / TEX_N * gx, v = y / TEX_N * gy, i = Math.floor(u), j = Math.floor(v);
+    const fx = smooth01(0, 1, u - i), fy = smooth01(0, 1, v - j);
+    const a = at(i, j) + (at(i + 1, j) - at(i, j)) * fx, b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * fx;
+    return a + (b - a) * fy;
+  };
+}
 const lineAlpha = (v, p, w) => { const d = ((v % p) + p) % p; return 1 - smooth01(w / 2, w / 2 + 1.2, Math.min(d, p - d)); };
 const TEXTURES = [
   { id: 'papier', n: 'Papier', gen(r) { return (x, y) => 0.25 + 0.75 * r() ** 1.6; } },
@@ -872,9 +883,18 @@ const TEXTURES = [
       const rowI = y >> 4, xx = (x + (rowI % 2) * 16) % 32, yy = y % 16;
       const mortar = yy < 2 || xx < 2;
       return mortar ? 0.95 : 0.12 + 0.12 * r(); }; } },
-  { id: 'bois', n: 'Bois', gen(r) { return (x, y) => {
-      const v = Math.sin(TAU * (y / TEX_N * 8 + 0.12 * Math.sin(TAU * x / TEX_N * 2) + 0.04 * Math.sin(TAU * x / TEX_N * 5)));
-      return 0.25 + 0.6 * ((v * 0.5 + 0.5) ** 4) + 0.15 * r(); }; } },
+  { id: 'bois', n: 'Bois', gen(r) {
+      // veinage : cernes irréguliers déformés par un bruit, fibres fines, un nœud au centre
+      const warp = pnoise(r, 3, 4), width = pnoise(r, 2, 8), fiber = pnoise(r, 4, 64), grain = pnoise(r, 16, 128);
+      return (x, y) => {
+        const dx = (x - 64) * 0.55, dy = y - 64, d = Math.hypot(dx, dy), k = Math.exp(-((d / 11) ** 2));
+        // les cernes contournent le nœud, puis s'enroulent autour de lui
+        const yy = y + 9 * warp(x, y) + 7 * Math.tanh(dy / 4) * Math.exp(-((d / 22) ** 2));
+        const ring = (1 - k) * (yy * 9 / TEX_N + 0.35 * width(x, y)) + k * (d / 4.5);
+        const f = ring - Math.floor(ring);
+        const late = 1 - smooth01(0, 0.22, f) + smooth01(0.88, 1, f);   // bois d'été : bande sombre, bord net
+        return clamp(0.12 + 0.55 * late + 0.18 * fiber(x, y) + 0.12 * grain(x, y) + 0.25 * k, 0, 1);
+      }; } },
   { id: 'vagues', n: 'Vagues', gen() { return (x, y) => lineAlpha(y + 4 * Math.sin(TAU * x / TEX_N * 4), 16, 3); } },
   { id: 'damier', n: 'Damier', gen() { return (x, y) => (((x >> 4) + (y >> 4)) % 2 ? 0.9 : 0.1); } },
   { id: 'ecailles', n: 'Écailles', gen() { return (x, y) => {
@@ -965,7 +985,7 @@ function addPoint(raw, final = false) {
   // stabilisation légère (lissage exponentiel)
   sm.x += (raw.x - sm.x) * (1 - k); sm.y += (raw.y - sm.y) * (1 - k); sm.p += (raw.p - sm.p) * 0.5;
   const pt = { x: sm.x, y: sm.y, p: sm.p };
-  if (!ST.last) { dab(pt); ST.last = pt; ST.rest = Math.max(0.6, sizeFor(pt.p) * T.spacing); flushTexture(); return; }
+  if (!ST.last) { dab(pt); ST.last = pt; ST.rest = Math.max(0.6, sizeFor(pt.p) * T.spacing); queueTexture(); return; }
   const a = ST.last, dist = Math.hypot(pt.x - a.x, pt.y - a.y);
   let t = ST.rest;
   while (true) {
@@ -977,7 +997,13 @@ function addPoint(raw, final = false) {
     t += step;
   }
   ST.last = pt;
-  flushTexture();
+  queueTexture();
+}
+// le stylet envoie jusqu'à 240 points/s : le motif est appliqué une seule fois par image affichée
+let texRaf = 0;
+function queueTexture() {
+  if (!ST || ST.tool !== 'texture' || texRaf) return;
+  texRaf = requestAnimationFrame(() => { texRaf = 0; flushTexture(); });
 }
 // trait texturé : la forme (masque) est remplie par le motif, seulement sur la zone modifiée
 function flushTexture() {
@@ -1064,6 +1090,7 @@ function endStroke() {
   if (!ST) return;
   const { L, T } = ST;
   if (ST.lastRaw && ST.last) addPoint(ST.lastRaw, true);  // rattraper le retard du lissage jusqu'au point final
+  flushTexture();
   if (ST.useStroke) {
     L.ctx.save();
     L.ctx.globalAlpha = T.opacity;
