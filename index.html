@@ -78,10 +78,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #tools{position:fixed;left:0;top:var(--headH);bottom:0;width:calc(var(--toolsW) + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
   background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;overflow-y:auto;scrollbar-width:none}
 #tools::-webkit-scrollbar{display:none}
-.tool{width:48px;flex:0 1 46px;min-height:32px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.tool{width:48px;flex:0 1 46px;min-height:28px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .tool.on{background:var(--accent2);color:#fff}
 .tool:active{background:var(--panel2)}
-.vsl{width:30px;flex:1 1 120px;min-height:46px;max-height:200px;position:relative;margin:4px 0;touch-action:none}
+.vsl{width:30px;flex:1 1 120px;min-height:42px;max-height:200px;position:relative;margin:4px 0;touch-action:none}
 .vsl .track{position:absolute;left:11px;width:8px;top:0;bottom:0;border-radius:4px;background:var(--line);overflow:hidden}
 .vsl .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
 .vsl .knob{position:absolute;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translateY(50%)}
@@ -97,6 +97,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0}
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #gridCv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
+#vecUi{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #gridPop{top:calc(var(--topH) + 4px + var(--safe-t));right:calc(8px + var(--safe-r));width:min(280px,calc(100vw - 16px));padding:14px}
 #gridPop label{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--muted)}
 #gridPop label span:first-child{width:70px}
@@ -195,8 +196,8 @@ input[type=file]{display:none}
   #toolName{order:-2} #layerChipBtn{order:-1;margin-left:0;max-width:130px}
   .tab{max-width:150px;height:34px}
   #tools{padding:6px 5px calc(6px + var(--safe-b)) calc(5px + var(--safe-l));gap:2px}
-  .tool{width:42px;flex-basis:42px;min-height:32px;border-radius:10px}
-  .vsl{min-height:50px}
+  .tool{width:42px;flex-basis:42px;min-height:28px;border-radius:10px}
+  .vsl{min-height:46px}
   #colorBtn{width:38px;height:38px}
   #opts{gap:12px;padding:0 10px}
   #opts input[type=range]{width:90px}
@@ -223,6 +224,8 @@ input[type=file]{display:none}
   <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15.5 4.5l5 5-9.5 9.5H6l-3-3 12.5-11.5z"/><path d="M9 9l6 6M11 19h10"/></symbol>
   <symbol id="i-fill" viewBox="0 0 24 24"><path d="M11 3l8 8-7 7-8-8z"/><path d="M4 10h15"/><path d="M20.5 15s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z"/></symbol>
   <symbol id="i-pick" viewBox="0 0 24 24"><path d="M14.5 6.5l3 3M19 3.5a2.1 2.1 0 0 1 1.5 3.6l-2.4 2.4-3.6-3.6 2.4-2.4c.6-.6 1.3-.9 2.1-.9z"/><path d="M15.6 8.4L6 18l-2.5 2.5M6 18l-1-1"/></symbol>
+  <symbol id="i-vector" viewBox="0 0 24 24"><path d="M4 18C6 8 12 6 20 6"/><rect x="2.5" y="16.5" width="3" height="3"/><rect x="18.5" y="4.5" width="3" height="3"/><path d="M4 18l5-9" stroke-dasharray="2 2"/><circle cx="9" cy="9" r="1.3"/></symbol>
+  <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l13 7.5-5.5 1.5L10 18z"/><path d="M12.5 12l5 6"/></symbol>
   <symbol id="i-texture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9l6-6M3 15l12-12M3 21L21 3M9 21l12-12M15 21l6-6"/></symbol>
   <symbol id="i-hand"viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 10a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7h-1c-2.5 0-4-1-5.5-3L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
@@ -268,6 +271,8 @@ input[type=file]{display:none}
   <button class="tool" data-tool="pencil" title="Crayon (P)"><svg><use href="#i-pencil"/></svg></button>
   <button class="tool" data-tool="air" title="Aérographe (A)"><svg><use href="#i-air"/></svg></button>
   <button class="tool" data-tool="texture" title="Texture (T)"><svg><use href="#i-texture"/></svg></button>
+  <button class="tool" data-tool="vector" title="Tracé : courbes modifiables (L)"><svg><use href="#i-vector"/></svg></button>
+  <button class="tool" data-tool="select" title="Sélection des tracés (V)"><svg><use href="#i-select"/></svg></button>
   <button class="tool" data-tool="smudge" title="Fondu / estompe (S)"><svg><use href="#i-smudge"/></svg></button>
   <button class="tool" data-tool="eraser" title="Gomme (E)"><svg><use href="#i-eraser"/></svg></button>
   <button class="tool" data-tool="fill" title="Remplissage (G)"><svg><use href="#i-fill"/></svg></button>
@@ -285,6 +290,7 @@ input[type=file]{display:none}
 <main id="viewport">
   <div id="stage"></div>
   <canvas id="gridCv"></canvas>
+  <canvas id="vecUi"></canvas>
   <div id="cursor"></div>
 </main>
 
@@ -424,6 +430,8 @@ const TOOLS = {
   smudge: { name: 'Fondu',      size: 40,  opacity: 0.6,  smooth: 0.3,  pSize: true,  spacing: 0.1 },
   eraser: { name: 'Gomme',      size: 30,  opacity: 1,    hardness: 0.8, smooth: 0.25, pSize: true,  pOp: false, spacing: 0.08 },
   texture:{ name: 'Texture',    size: 60,  opacity: 1,    hardness: 0.6, smooth: 0.3,  pSize: true,  pOp: false, spacing: 0.08, tex: 'papier', scale: 1 },
+  vector: { name: 'Tracé',      size: 6,   pSize: true, smooth: 0.4 },
+  select: { name: 'Sélection' },
   fill:   { name: 'Remplissage', tolerance: 40, allLayers: true, useTex: false, tex: 'papier', texScale: 1 },
   pick:   { name: 'Pipette' },
   hand:   { name: 'Déplacer la vue' },
@@ -509,7 +517,7 @@ function renderLayers() {
     const nm = row.querySelector('.nm');
     nm.textContent = L.name;
     const sm = document.createElement('small');
-    sm.textContent = [Math.round(L.opacity * 100) + ' %', L.locked ? 'verrouillé' : ''].filter(Boolean).join(' · ');
+    sm.textContent = [L.vector ? 'tracés' : '', Math.round(L.opacity * 100) + ' %', L.locked ? 'verrouillé' : ''].filter(Boolean).join(' · ');
     nm.appendChild(sm);
     L.thumb = row.querySelector('.thumb');
     drawThumb(L);
@@ -576,6 +584,7 @@ $('#lyAdd').onclick = () => insertLayer(newLayer(nextLayerName()), S.layers.inde
 $('#lyDup').onclick = () => {
   const A = S.active; if (!A) return;
   const L = newLayer(A.name + ' copie', { opacity: A.opacity, blend: A.blend, visible: A.visible });
+  if (A.vector) { L.vector = true; L.paths = clonePaths(A.paths); }
   L.ctx.drawImage(A.canvas, 0, 0);
   insertLayer(L, S.layers.indexOf(A) + 1);
 };
@@ -585,6 +594,7 @@ $('#lyDel').onclick = () => { if (S.active && S.layers.length > 1) removeLayer(S
 $('#lyClear').onclick = () => {
   const A = S.active; if (!A) return;
   if (A.locked) return toast('Calque verrouillé');
+  if (A.vector) { if (A.paths.length) { pushVecUndo(A); A.paths = []; renderVector(A); markDirty(); setSel(null); } return; }
   const before = A.ctx.getImageData(0, 0, S.W, S.H);
   A.ctx.clearRect(0, 0, S.W, S.H);
   pushUndo({ t: 'px', L: A, x: 0, y: 0, before });
@@ -602,7 +612,10 @@ $('#lyMerge').onclick = () => {
   B.ctx.drawImage(A.canvas, 0, 0);
   B.ctx.restore();
   S.layers.splice(i, 1); rebuildStage(); S.active = B;
-  pushUndo({ t: 'merge', A, B, index: i, backup });
+  // fusion dans un calque de tracés : le résultat devient un calque normal (pixels)
+  const bPaths = B.vector ? B.paths : null;
+  if (bPaths) { B.vector = false; B.paths = null; toast('Les tracés fusionnés ne sont plus modifiables (annulable)'); }
+  pushUndo({ t: 'merge', A, B, index: i, backup, bPaths });
   renderLayers(); markDirty();
 };
 
@@ -626,12 +639,14 @@ function swapPixels(e) {
 function applyHistory(e, isUndo) {
   switch (e.t) {
     case 'px': swapPixels(e); break;
+    case 'vec': { const now = e.L.paths; e.L.paths = e.paths; e.paths = now; renderVector(e.L); SEL = null; drawVecUi(); if (S.tool === 'select') renderOpts(); break; }
     case 'add': isUndo ? removeLayer(e.L, false) : insertLayer(e.L, e.index, false); break;
     case 'del': isUndo ? insertLayer(e.L, e.index, false) : removeLayer(e.L, false); break;
     case 'move': moveLayer(e.L, isUndo ? e.from : e.to, false); break;
     case 'merge': {
       const tmp = mkCanvas(S.W, S.H); tmp.getContext('2d').drawImage(e.B.canvas, 0, 0);
       e.B.ctx.clearRect(0, 0, S.W, S.H); e.B.ctx.drawImage(e.backup, 0, 0); e.backup = tmp;
+      if (e.bPaths) { e.B.vector = isUndo; e.B.paths = isUndo ? e.bPaths : null; }
       if (isUndo) { S.layers.splice(e.index, 0, e.A); S.active = e.A; }
       else { S.layers.splice(e.index, 1); S.active = e.B; }
       rebuildStage(); scheduleThumb(e.B); break;
@@ -642,6 +657,7 @@ function applyHistory(e, isUndo) {
       e.old = now;
       [S.W, e.W] = [e.W, S.W]; [S.H, e.H] = [e.H, S.H];
       const k = isUndo ? -1 : 1;
+      for (const L of e.old.keys()) if (L.vector) translatePaths(L, k * e.dx, k * e.dy);
       afterResize(k * e.dx, k * e.dy); break;
     }
   }
@@ -659,6 +675,7 @@ function applyView() {
   const v = S.view;
   stage.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`;
   $('#zoomBtn').textContent = Math.round(v.s * PXR * 100) + ' %';
+  drawVecUi();
   drawGrid();
 }
 /* 100 % = 1 pixel du dessin pour 1 pixel de l'écran (plafonné à 2 pour les écrans très denses) */
@@ -948,6 +965,7 @@ function canPaint(L) {
 function beginStroke(p) {
   const L = S.active, T = TOOLS[S.tool];
   if (!canPaint(L)) return false;
+  if (L.vector) { toast('Calque de tracés : pour peindre, choisissez un calque normal'); return false; }
   backupCtx.clearRect(0, 0, S.W, S.H);
   backupCtx.drawImage(L.canvas, 0, 0);
   ST = { L, T, tool: S.tool, last: null, sm: { x: p.x, y: p.y, p: p.p }, rest: 0,
@@ -1105,6 +1123,9 @@ function endStroke() {
   scheduleThumb(L); markDirty();
 }
 function cancelStroke() {
+  vecCancel();
+  if (SD) selUp(true);
+  if (VE) vecEraseEnd(true);
   if (!ST) return;
   const L = ST.L;
   if (ST.useStroke) { strokeCv.remove(); strokeCtx.clearRect(0, 0, S.W, S.H); }
@@ -1141,6 +1162,7 @@ function pickColor(p) {
 function floodFill(p) {
   const L = S.active, T = TOOLS.fill;
   if (!canPaint(L)) return;
+  if (L.vector) { toast('Calque de tracés : remplissez sur un calque normal (par exemple sous les tracés)'); return; }
   const sx = Math.floor(p.x), sy = Math.floor(p.y), W = S.W, H = S.H;
   if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
   const src = (T.allLayers ? composite(false) : L.canvas).getContext('2d').getImageData(0, 0, W, H).data;
@@ -1204,6 +1226,451 @@ function floodFill(p) {
 }
 
 /* =====================================================================
+   TRACÉS VECTORIELS
+   Un calque de tracés garde chaque trait sous forme de courbe (points
+   d'ancrage + poignées) : on peut le resélectionner et le modifier.
+   Le calque reste aussi une image (rendu des courbes) pour l'affichage,
+   la pipette, le remplissage et l'export.
+   Nœud : { x, y, p (pression), ix, iy (poignée d'entrée), ox, oy (poignée
+   de sortie), c (angle vif) } ; tracé : { color, width, pressure, nodes }.
+   ===================================================================== */
+const clonePath = P => ({ color: P.color, width: P.width, pressure: P.pressure, nodes: P.nodes.map(n => ({ ...n })) });
+const clonePaths = list => list.map(clonePath);
+const vecWidth = (P, p) => Math.max(0.5, P.pressure ? P.width * (0.15 + 0.85 * p) : P.width);
+const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+// points régulièrement espacés le long du tracé (rendu et détection du toucher), gardés en cache
+function pathSamples(P) {
+  if (P._s) return P._s;
+  const N = P.nodes, out = [];
+  if (N.length === 1) out.push({ x: N[0].x, y: N[0].y, w: vecWidth(P, N[0].p), seg: 0, t: 0 });
+  for (let i = 0; i < N.length - 1; i++) {
+    const a = N[i], b = N[i + 1];
+    const len = Math.hypot(a.ox - a.x, a.oy - a.y) + Math.hypot(b.ix - a.ox, b.iy - a.oy) + Math.hypot(b.x - b.ix, b.y - b.iy);
+    const n = Math.max(2, Math.ceil(len / 2));
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const t = k / n;
+      out.push({ x: bez(a.x, a.ox, b.ix, b.x, t), y: bez(a.y, a.oy, b.iy, b.y, t), w: vecWidth(P, a.p + (b.p - a.p) * t), seg: i, t });
+    }
+  }
+  return (P._s = out);
+}
+function drawPath(g, P) {
+  const s = pathSamples(P);
+  g.save();
+  g.strokeStyle = g.fillStyle = P.color; g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (s.length === 1) { g.beginPath(); g.arc(s[0].x, s[0].y, s[0].w / 2, 0, TAU); g.fill(); }
+  else {
+    // tronçons regroupés tant que l'épaisseur varie peu (pression)
+    let i = 0;
+    while (i < s.length - 1) {
+      const w = (s[i].w + s[i + 1].w) / 2;
+      g.lineWidth = w; g.beginPath(); g.moveTo(s[i].x, s[i].y);
+      let j = i + 1;
+      while (j < s.length) { g.lineTo(s[j].x, s[j].y); if (j + 1 >= s.length || Math.abs((s[j].w + s[j + 1].w) / 2 - w) > 0.3) break; j++; }
+      g.stroke(); i = j;
+    }
+  }
+  g.restore();
+}
+function renderVector(L) {
+  if (!L.vector) return;
+  L.ctx.clearRect(0, 0, S.W, S.H);
+  for (const P of L.paths) drawPath(L.ctx, P);
+  scheduleThumb(L);
+}
+const vecRaf = new Set();
+function renderVectorSoon(L) {
+  if (vecRaf.has(L)) return;
+  vecRaf.add(L);
+  requestAnimationFrame(() => { vecRaf.delete(L); renderVector(L); });
+}
+function translatePaths(L, dx, dy) {
+  for (const P of L.paths) { delete P._s; for (const n of P.nodes) { n.x += dx; n.y += dy; n.ix += dx; n.iy += dy; n.ox += dx; n.oy += dy; } }
+}
+function pushVecUndo(L) { pushUndo({ t: 'vec', L, paths: clonePaths(L.paths) }); }
+
+/* ---------- lissage : le trait à main levée devient quelques courbes de Bézier ----------
+   Ajustement par moindres carrés (méthode de Schneider), angles vifs conservés. */
+const v2 = {
+  sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }),
+  mul: (a, k) => ({ x: a.x * k, y: a.y * k }), dot: (a, b) => a.x * b.x + a.y * b.y,
+  len: a => Math.hypot(a.x, a.y), norm: a => { const l = Math.hypot(a.x, a.y) || 1; return { x: a.x / l, y: a.y / l }; },
+};
+function bezPt(b, t) { return { x: bez(b[0].x, b[1].x, b[2].x, b[3].x, t), y: bez(b[0].y, b[1].y, b[2].y, b[3].y, t) }; }
+function fitCurve(pts, tol, usePressure) {
+  // angles vifs : changement de direction marqué, mesuré à distance (insensible au tremblement)
+  const n = pts.length, cum = [0];
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + v2.len(v2.sub(pts[i], pts[i - 1]));
+  const R = Math.max(5, tol * 2.5), ang = new Array(n).fill(0);
+  for (let i = 1, a = 0, b = 0; i < n - 1; i++) {
+    while (a < i && cum[i] - cum[a + 1] >= R) a++;
+    while (b < n - 1 && cum[b] - cum[i] < R) b++;
+    if (cum[i] - cum[a] < R * 0.7 || cum[b] - cum[i] < R * 0.7) continue;
+    const u = v2.norm(v2.sub(pts[i], pts[a])), w = v2.norm(v2.sub(pts[b], pts[i]));
+    ang[i] = Math.acos(clamp(v2.dot(u, w), -1, 1));
+  }
+  const corners = [0];
+  for (let i = 1; i < n - 1; i++) {
+    if (ang[i] < 1.2) continue;   // ~70°
+    let best = true;
+    for (let j = i - 1; j >= 0 && cum[i] - cum[j] < R; j--) if (ang[j] > ang[i]) best = false;
+    for (let j = i + 1; j < n && cum[j] - cum[i] < R; j++) if (ang[j] >= ang[i]) best = false;
+    if (best && cum[i] - cum[corners[corners.length - 1]] > R) corners.push(i);
+  }
+  if (cum[n - 1] - cum[corners[corners.length - 1]] < R * 0.5 && corners.length > 1) corners.pop();
+  corners.push(n - 1);
+  const segs = [], err2 = tol * tol;
+  const tangentAt = (i, dir) => {   // direction moyenne sur quelques pixels
+    let j = i;
+    while (j + dir >= 0 && j + dir < n && Math.abs(cum[j] - cum[i]) < R) j += dir;
+    return v2.norm(v2.sub(pts[j], pts[i]));
+  };
+  for (let k = 0; k < corners.length - 1; k++) {
+    const f = corners[k], l = corners[k + 1];
+    if (l <= f) continue;
+    fitCubic(pts, f, l, tangentAt(f, 1), tangentAt(l, -1), err2, usePressure, segs);
+    segs[segs.length - 1].corner = true;
+  }
+  return segs;
+}
+function fitCubic(pts, first, last, t1, t2, err2, usePressure, out) {
+  if (last - first === 1) {
+    const d = v2.len(v2.sub(pts[last], pts[first])) / 3;
+    out.push({ b: [pts[first], v2.add(pts[first], v2.mul(t1, d)), v2.add(pts[last], v2.mul(t2, d)), pts[last]], i0: first, i1: last });
+    return;
+  }
+  let u = [0];
+  for (let i = first + 1; i <= last; i++) u.push(u[u.length - 1] + v2.len(v2.sub(pts[i], pts[i - 1])));
+  const total = u[u.length - 1] || 1; u = u.map(v => v / total);
+  let b = genBezier(pts, first, last, u, t1, t2), [err, split] = maxError(pts, first, last, b, u, usePressure);
+  if (err < err2) { out.push({ b, i0: first, i1: last }); return; }
+  if (err < err2 * 4) {
+    for (let it = 0; it < 4; it++) {
+      u = u.map((t, k) => newtonT(b, pts[first + k], t));
+      b = genBezier(pts, first, last, u, t1, t2);
+      [err, split] = maxError(pts, first, last, b, u, usePressure);
+      if (err < err2) { out.push({ b, i0: first, i1: last }); return; }
+    }
+  }
+  split = clamp(split, first + 1, last - 1);
+  const tc = v2.norm(v2.sub(pts[split - 1], pts[split + 1]));
+  fitCubic(pts, first, split, t1, tc, err2, usePressure, out);
+  fitCubic(pts, split, last, v2.mul(tc, -1), t2, err2, usePressure, out);
+}
+function genBezier(pts, first, last, u, t1, t2) {
+  const p0 = pts[first], p3 = pts[last];
+  let c00 = 0, c01 = 0, c11 = 0, x0 = 0, x1 = 0;
+  for (let k = 0; k < u.length; k++) {
+    const t = u[k], m = 1 - t;
+    const a1 = v2.mul(t1, 3 * m * m * t), a2 = v2.mul(t2, 3 * m * t * t);
+    c00 += v2.dot(a1, a1); c01 += v2.dot(a1, a2); c11 += v2.dot(a2, a2);
+    const tmp = v2.sub(pts[first + k], bezPt([p0, p0, p3, p3], t));
+    x0 += v2.dot(a1, tmp); x1 += v2.dot(a2, tmp);
+  }
+  const det = c00 * c11 - c01 * c01;
+  let al = det ? (x0 * c11 - x1 * c01) / det : 0, ar = det ? (c00 * x1 - c01 * x0) / det : 0;
+  const seg = v2.len(v2.sub(p3, p0)), eps = 1e-6 * seg;
+  if (al < eps || ar < eps) al = ar = seg / 3;
+  return [p0, v2.add(p0, v2.mul(t1, al)), v2.add(p3, v2.mul(t2, ar)), p3];
+}
+function maxError(pts, first, last, b, u, usePressure) {
+  let max = 0, split = (first + last) >> 1, pmax = 0, psplit = -1;
+  const pa = pts[first].p, pb = pts[last].p;
+  for (let k = 1; k < u.length - 1; k++) {
+    const d = v2.sub(bezPt(b, u[k]), pts[first + k]), e = d.x * d.x + d.y * d.y;
+    if (e >= max) { max = e; split = first + k; }
+    if (usePressure) { const dp = Math.abs(pa + (pb - pa) * u[k] - pts[first + k].p); if (dp > pmax) { pmax = dp; psplit = first + k; } }
+  }
+  if (pmax > 0.18 && last - first > 3) return [Infinity, psplit];   // la pression varie trop : couper ici
+  return [max, split];
+}
+function newtonT(b, p, t) {
+  const d = bezPt(b, t), q1 = [0, 1, 2].map(i => v2.mul(v2.sub(b[i + 1], b[i]), 3)), q2 = [0, 1].map(i => v2.mul(v2.sub(q1[i + 1], q1[i]), 2));
+  const d1 = { x: bez2(q1, t, 'x'), y: bez2(q1, t, 'y') }, d2 = { x: q2[0].x + (q2[1].x - q2[0].x) * t, y: q2[0].y + (q2[1].y - q2[0].y) * t };
+  const num = (d.x - p.x) * d1.x + (d.y - p.y) * d1.y, den = d1.x * d1.x + d1.y * d1.y + (d.x - p.x) * d2.x + (d.y - p.y) * d2.y;
+  return den ? clamp(t - num / den, 0, 1) : t;
+}
+function bez2(q, t, k) { const m = 1 - t; return m * m * q[0][k] + 2 * m * t * q[1][k] + t * t * q[2][k]; }
+function segsToNodes(segs, pts) {
+  const nodes = [];
+  segs.forEach((s, k) => {
+    const [p0, c1, c2, p3] = s.b;
+    if (!k) nodes.push({ x: p0.x, y: p0.y, p: pts[s.i0].p, ix: p0.x, iy: p0.y, ox: c1.x, oy: c1.y, c: true });
+    else { const nd = nodes[nodes.length - 1]; nd.ox = c1.x; nd.oy = c1.y; }
+    nodes.push({ x: p3.x, y: p3.y, p: pts[s.i1].p, ix: c2.x, iy: c2.y, ox: p3.x, oy: p3.y, c: !!s.corner });
+  });
+  if (nodes.length) nodes[nodes.length - 1].c = true;
+  return nodes;
+}
+function lineNodes(a, b, p) {
+  const t = v2.sub(b, a);
+  return [{ x: a.x, y: a.y, p, ix: a.x, iy: a.y, ox: a.x + t.x / 3, oy: a.y + t.y / 3, c: true },
+          { x: b.x, y: b.y, p, ix: b.x - t.x / 3, iy: b.y - t.y / 3, ox: b.x, oy: b.y, c: true }];
+}
+
+/* ---------- outil Tracé ---------- */
+let VS = null;   // tracé en cours
+function nextNamed(base) {
+  let n = 1; const names = new Set(S.layers.map(l => l.name));
+  while (names.has(base + ' ' + n)) n++;
+  return base + ' ' + n;
+}
+// calque de tracés cible : l'actif s'il en est un, sinon un nouveau au-dessus de l'actif
+function vecTarget() {
+  const A = S.active;
+  if (A && A.vector) return canPaint(A) ? A : null;
+  const L = newLayer(nextNamed('Tracés'), { vector: true, paths: [] });
+  insertLayer(L, S.layers.indexOf(A) + 1);
+  toast(`Nouveau calque « ${L.name} » : les tracés y restent modifiables`);
+  return L;
+}
+function vecBegin(p) {
+  const L = vecTarget(); if (!L) return false;
+  const T = TOOLS.vector;
+  VS = { L, T, raw: [p], snapped: false, hold: { x: p.x, y: p.y }, len: 0 };
+  strokeCtx.clearRect(0, 0, S.W, S.H);
+  strokeCv.style.opacity = L.opacity; strokeCv.style.mixBlendMode = 'normal';
+  L.canvas.after(strokeCv);
+  vecHoldTimer();
+  vecPreview();
+  return true;
+}
+const vecPreviewPath = () => {
+  const T = VS.T, r = VS.raw;
+  if (VS.snapped) return { color: S.color, width: T.size, pressure: T.pSize, nodes: lineNodes(r[0], r[r.length - 1], VS.pAvg) };
+  // aperçu : la ligne brute, telle que dessinée
+  return { color: S.color, width: T.size, pressure: T.pSize,
+           nodes: r.map(q => ({ x: q.x, y: q.y, p: q.p, ix: q.x, iy: q.y, ox: q.x, oy: q.y })) };
+};
+function vecPreview() {
+  strokeCtx.clearRect(0, 0, S.W, S.H);
+  drawPath(strokeCtx, vecPreviewPath());
+}
+// pause en fin de trait (stylet immobile) = ligne droite
+function vecHoldTimer() {
+  clearTimeout(VS.holdT);
+  if (VS.snapped) return;
+  VS.holdT = setTimeout(() => {
+    if (!VS || VS.snapped || VS.len * S.view.s < 20) return;
+    VS.snapped = true;
+    VS.pAvg = VS.raw.reduce((s, q) => s + q.p, 0) / VS.raw.length;
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
+    vecPreview();
+  }, 450);
+}
+function vecMove(p) {
+  const r = VS.raw, last = r[r.length - 1];
+  VS.len += Math.hypot(p.x - last.x, p.y - last.y);
+  if (VS.snapped) { VS.raw = [r[0], p]; vecPreview(); return; }
+  if (Math.hypot(p.x - last.x, p.y - last.y) * S.view.s < 0.6) return;
+  r.push(p);
+  if (Math.hypot(p.x - VS.hold.x, p.y - VS.hold.y) * S.view.s > 5) { VS.hold = { x: p.x, y: p.y }; vecHoldTimer(); }
+  // aperçu : seulement le dernier bout (rapide même au stylet)
+  const P = { color: S.color, width: VS.T.size, pressure: VS.T.pSize, nodes: [last, p].map(q => ({ x: q.x, y: q.y, p: q.p, ix: q.x, iy: q.y, ox: q.x, oy: q.y })) };
+  drawPath(strokeCtx, P);
+}
+function vecEnd() {
+  const { L, T, raw } = VS;
+  clearTimeout(VS.holdT);
+  strokeCv.remove(); strokeCtx.clearRect(0, 0, S.W, S.H);
+  let nodes;
+  if (VS.snapped) nodes = lineNodes(raw[0], raw[raw.length - 1], VS.pAvg);
+  else {
+    // tolérance en pixels d'écran : le lissage paraît le même quel que soit le zoom
+    const tol = (1 + T.smooth * 7) / S.view.s;
+    const pts = [raw[0]];
+    for (const q of raw) if (Math.hypot(q.x - pts[pts.length - 1].x, q.y - pts[pts.length - 1].y) >= tol * 0.4) pts.push(q);
+    const end = raw[raw.length - 1];
+    if (pts[pts.length - 1] !== end) { if (pts.length > 1 && Math.hypot(end.x - pts[pts.length - 1].x, end.y - pts[pts.length - 1].y) < tol * 0.4) pts.pop(); pts.push(end); }
+    nodes = pts.length < 2 ? [{ x: end.x, y: end.y, p: end.p, ix: end.x, iy: end.y, ox: end.x, oy: end.y, c: true }]
+                           : segsToNodes(fitCurve(pts, tol, T.pSize), pts);
+  }
+  VS = null;
+  pushVecUndo(L);
+  const P = { color: S.color, width: T.size, pressure: T.pSize, nodes };
+  L.paths.push(P);
+  drawPath(L.ctx, P);
+  scheduleThumb(L); markDirty();
+}
+function vecCancel() {
+  if (!VS) return;
+  clearTimeout(VS.holdT);
+  strokeCv.remove(); strokeCtx.clearRect(0, 0, S.W, S.H);
+  VS = null;
+}
+
+/* ---------- gomme sur un calque de tracés : efface les tracés touchés en entier ---------- */
+let VE = null;
+function vecEraseBegin(p) {
+  const L = S.active; if (!canPaint(L)) return false;
+  VE = { L, snap: clonePaths(L.paths), removed: false };
+  vecEraseAt(p); return true;
+}
+function vecEraseAt(p) {
+  const { L } = VE, r = TOOLS.eraser.size / 2;
+  const keep = L.paths.filter(P => !pathSamples(P).some(s => Math.hypot(s.x - p.x, s.y - p.y) <= r + s.w / 2));
+  if (keep.length !== L.paths.length) { L.paths = keep; VE.removed = true; renderVectorSoon(L); }
+}
+function vecEraseEnd(cancel) {
+  const { L, snap, removed } = VE; VE = null;
+  if (!removed) return;
+  if (cancel) { L.paths = snap; renderVector(L); return; }
+  pushUndo({ t: 'vec', L, paths: snap }); markDirty();
+}
+
+/* ---------- outil Sélection ---------- */
+let SEL = null;   // { L, P, node }
+let SD = null;    // glisser en cours
+let selTap = null;
+const vecUi = $('#vecUi');
+const hitR = e => (e && e.pointerType === 'touch' ? 20 : 12) / S.view.s;   // rayon de toucher, en px du dessin
+function selValid() {
+  if (SEL && (!S.layers.includes(SEL.L) || !SEL.L.paths.includes(SEL.P) || !SEL.L.visible)) SEL = null;
+  return SEL;
+}
+function setSel(v) { SEL = v; drawVecUi(); if (S.tool === 'select') renderOpts(); }
+function hitPath(p, r) {
+  for (let li = S.layers.length - 1; li >= 0; li--) {
+    const L = S.layers[li];
+    if (!L.vector || !L.visible || L.locked) continue;
+    for (let k = L.paths.length - 1; k >= 0; k--) {
+      const P = L.paths[k];
+      let best = null;
+      for (const s of pathSamples(P)) {
+        const d = Math.hypot(s.x - p.x, s.y - p.y) - s.w / 2;
+        if (d <= r && (!best || d < best.d)) best = { L, P, d, s };
+      }
+      if (best) return best;
+    }
+  }
+  return null;
+}
+function selDown(p, e) {
+  const r = hitR(e), now = Date.now();
+  let hit = null;
+  if (selValid()) {
+    const { P } = SEL, N = P.nodes;
+    // poignées du point choisi, puis points d'ancrage
+    if (SEL.node != null && N[SEL.node]) {
+      const n = N[SEL.node], i = SEL.node;
+      if (i < N.length - 1 && Math.hypot(n.ox - p.x, n.oy - p.y) <= r && (n.ox !== n.x || n.oy !== n.y)) hit = { kind: 'out', i };
+      else if (i > 0 && Math.hypot(n.ix - p.x, n.iy - p.y) <= r && (n.ix !== n.x || n.iy !== n.y)) hit = { kind: 'in', i };
+    }
+    if (!hit) {
+      let bd = r;
+      N.forEach((n, i) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d <= bd) { bd = d; hit = { kind: 'node', i }; } });
+    }
+  }
+  if (hit && hit.kind === 'node') {
+    // double-tape sur un point = le supprimer
+    if (selTap && selTap.P === SEL.P && selTap.i === hit.i && now - selTap.t < 400 && SEL.P.nodes.length > 2) {
+      pushVecUndo(SEL.L); SEL.P.nodes.splice(hit.i, 1); delete SEL.P._s;
+      selTap = null; renderVector(SEL.L); markDirty(); setSel({ ...SEL, node: null }); return false;
+    }
+    selTap = { P: SEL.P, i: hit.i, t: now };
+    SEL.node = hit.i;
+  }
+  if (!hit) {
+    const h = hitPath(p, r);
+    if (!h) { selTap = null; setSel(null); return false; }
+    // double-tape sur le tracé déjà choisi = ajouter un point
+    if (SEL && h.P === SEL.P && selTap && selTap.P === h.P && selTap.i == null && now - selTap.t < 400) {
+      pushVecUndo(h.L); const i = splitPath(h.P, h.s.seg, h.s.t);
+      selTap = null; renderVector(h.L); markDirty(); setSel({ L: h.L, P: h.P, node: i }); return false;
+    }
+    selTap = { P: h.P, i: null, t: now };
+    if (!SEL || SEL.P !== h.P) {
+      if (S.active !== h.L) { S.active = h.L; renderLayers(); }
+      setSel({ L: h.L, P: h.P, node: null });
+    }
+    hit = { kind: 'path' };
+  }
+  SD = { ...hit, L: SEL.L, P: SEL.P, start: p, snap: clonePaths(SEL.L.paths), orig: clonePath(SEL.P), moved: false };
+  drawVecUi();
+  return true;
+}
+function selMove(p) {
+  const { P, orig, start, kind, i } = SD;
+  const dx = p.x - start.x, dy = p.y - start.y;
+  if (!SD.moved && Math.hypot(dx, dy) * S.view.s < 3) return;
+  SD.moved = true; selTap = null;
+  const mv = (n, o) => { n.x = o.x + dx; n.y = o.y + dy; n.ix = o.ix + dx; n.iy = o.iy + dy; n.ox = o.ox + dx; n.oy = o.oy + dy; };
+  if (kind === 'path') P.nodes.forEach((n, k) => mv(n, orig.nodes[k]));
+  else if (kind === 'node') mv(P.nodes[i], orig.nodes[i]);
+  else {
+    const n = P.nodes[i], o = orig.nodes[i], isOut = kind === 'out';
+    const hx = (isOut ? o.ox : o.ix) + dx, hy = (isOut ? o.oy : o.iy) + dy;
+    if (isOut) { n.ox = hx; n.oy = hy; } else { n.ix = hx; n.iy = hy; }
+    // point arrondi : l'autre poignée reste alignée (même longueur qu'avant)
+    const other = isOut ? i > 0 : i < P.nodes.length - 1;
+    if (!o.c && other) {
+      const len = isOut ? Math.hypot(o.ix - o.x, o.iy - o.y) : Math.hypot(o.ox - o.x, o.oy - o.y);
+      const d = v2.norm({ x: n.x - hx, y: n.y - hy });
+      if (isOut) { n.ix = n.x + d.x * len; n.iy = n.y + d.y * len; } else { n.ox = n.x + d.x * len; n.oy = n.y + d.y * len; }
+    }
+  }
+  delete P._s;
+  renderVectorSoon(SD.L); drawVecUi();
+}
+function selUp(cancel) {
+  const d = SD; SD = null;
+  if (!d || !d.moved) return;
+  if (cancel) { d.L.paths = d.snap; SEL = null; renderVector(d.L); drawVecUi(); return; }
+  pushUndo({ t: 'vec', L: d.L, paths: d.snap }); markDirty();
+}
+// coupe un segment en deux (de Casteljau) : la forme ne change pas
+function splitPath(P, i, t) {
+  const a = P.nodes[i], b = P.nodes[i + 1];
+  const L1 = (u, v) => ({ x: u.x + (v.x - u.x) * t, y: u.y + (v.y - u.y) * t });
+  const p0 = a, p1 = { x: a.ox, y: a.oy }, p2 = { x: b.ix, y: b.iy }, p3 = b;
+  const q0 = L1(p0, p1), q1 = L1(p1, p2), q2 = L1(p2, p3), r0 = L1(q0, q1), r1 = L1(q1, q2), s = L1(r0, r1);
+  a.ox = q0.x; a.oy = q0.y; b.ix = q2.x; b.iy = q2.y;
+  P.nodes.splice(i + 1, 0, { x: s.x, y: s.y, p: a.p + (b.p - a.p) * t, ix: r0.x, iy: r0.y, ox: r1.x, oy: r1.y, c: false });
+  delete P._s;
+  return i + 1;
+}
+function deleteSelected() {
+  if (!selValid()) return;
+  pushVecUndo(SEL.L);
+  SEL.L.paths.splice(SEL.L.paths.indexOf(SEL.P), 1);
+  renderVector(SEL.L); markDirty(); setSel(null);
+}
+// affichage de la sélection (par-dessus la feuille, à l'échelle de l'écran)
+function drawVecUi() {
+  const r = viewport.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
+  if (vecUi.width !== cw || vecUi.height !== ch) { vecUi.width = cw; vecUi.height = ch; }
+  const g = vecUi.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+  if (S.tool !== 'select' || !selValid()) return;
+  const v = S.view, N = SEL.P.nodes, X = x => v.x + x * v.s, Y = y => v.y + y * v.s;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const curve = () => {
+    g.beginPath(); g.moveTo(X(N[0].x), Y(N[0].y));
+    for (let i = 0; i < N.length - 1; i++) g.bezierCurveTo(X(N[i].ox), Y(N[i].oy), X(N[i + 1].ix), Y(N[i + 1].iy), X(N[i + 1].x), Y(N[i + 1].y));
+  };
+  curve(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3.5; g.stroke();
+  curve(); g.strokeStyle = '#3d6fb8'; g.lineWidth = 1.5; g.stroke();
+  const sel = SEL.node != null ? N[SEL.node] : null;
+  if (sel) {
+    const i = SEL.node;
+    g.strokeStyle = '#3d6fb8'; g.lineWidth = 1.2; g.fillStyle = '#fff';
+    const handle = (hx, hy) => {
+      if (hx === sel.x && hy === sel.y) return;
+      g.beginPath(); g.moveTo(X(sel.x), Y(sel.y)); g.lineTo(X(hx), Y(hy)); g.stroke();
+      g.beginPath(); g.arc(X(hx), Y(hy), 5.5, 0, TAU); g.fill(); g.stroke();
+    };
+    if (i > 0) handle(sel.ix, sel.iy);
+    if (i < N.length - 1) handle(sel.ox, sel.oy);
+  }
+  N.forEach((n, i) => {
+    const s = i === SEL.node ? 6 : 4.5;
+    g.fillStyle = i === SEL.node ? '#3d6fb8' : '#fff'; g.strokeStyle = '#3d6fb8'; g.lineWidth = 1.5;
+    g.beginPath(); g.rect(X(n.x) - s, Y(n.y) - s, s * 2, s * 2); g.fill(); g.stroke();
+  });
+}
+
+/* =====================================================================
    ENTRÉES TACTILES / STYLET / SOURIS
    ===================================================================== */
 const touches = new Map();   // pointerId -> {x,y}
@@ -1254,6 +1721,9 @@ viewport.addEventListener('pointerdown', e => {
   const p = ptFromEvent(e);
   if (S.tool === 'pick' || e.altKey) { pickColor(p); return; }
   if (S.tool === 'fill') { floodFill(p); return; }
+  if (S.tool === 'vector') { if (vecBegin(p)) drawPointer = e.pointerId; return; }
+  if (S.tool === 'select') { if (selDown(p, e)) drawPointer = e.pointerId; return; }
+  if (S.tool === 'eraser' && S.active && S.active.vector) { if (vecEraseBegin(p)) drawPointer = e.pointerId; return; }
   if (DRAW_TOOLS.has(S.tool) && beginStroke(p)) drawPointer = e.pointerId;
 });
 
@@ -1265,17 +1735,23 @@ viewport.addEventListener('pointermove', e => {
     S.view.x += e.clientX - panPointer.x; S.view.y += e.clientY - panPointer.y;
     panPointer.x = e.clientX; panPointer.y = e.clientY; applyView(); return;
   }
-  if (drawPointer === e.pointerId && ST) {
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (evs.length) for (const ce of evs) addPoint(ptFromEvent(ce));
-    else addPoint(ptFromEvent(e));
-  }
+  if (drawPointer !== e.pointerId) return;
+  if (SD) { selMove(ptFromEvent(e)); return; }
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  const pts = evs.length ? evs.map(ptFromEvent) : [ptFromEvent(e)];
+  if (VS) for (const q of pts) vecMove(q);
+  else if (VE) for (const q of pts) vecEraseAt(q);
+  else if (ST) for (const q of pts) addPoint(q);
 });
 
 function endPointer(e) {
   const wasTouch = touches.delete(e.pointerId);
   if (drawPointer === e.pointerId) {
-    if (e.type === 'pointercancel' && wasTouch) cancelStroke(); else endStroke();
+    const cancel = e.type === 'pointercancel' && wasTouch;
+    if (VS) cancel ? vecCancel() : vecEnd();
+    else if (SD) selUp(cancel);
+    else if (VE) vecEraseEnd(cancel);
+    else if (cancel) cancelStroke(); else endStroke();
     drawPointer = null;
     return;
   }
@@ -1322,7 +1798,7 @@ function moveGesture() {
 
 function updateCursor(e) {
   const T = TOOLS[S.tool];
-  if (!DRAW_TOOLS.has(S.tool) || panPointer) { cursorEl.style.display = 'none'; return; }
+  if (!(DRAW_TOOLS.has(S.tool) || S.tool === 'vector') || panPointer) { cursorEl.style.display = 'none'; return; }
   const r = viewport.getBoundingClientRect();
   const d = Math.max(4, T.size * S.view.s);
   cursorEl.style.display = 'block';
@@ -1332,7 +1808,7 @@ function updateCursor(e) {
 }
 
 /* ---------- clavier (ordinateur / clavier iPad) ---------- */
-const KEYS = { b: 'brush', p: 'pencil', a: 'air', t: 'texture', s: 'smudge', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
+const KEYS = { b: 'brush', p: 'pencil', a: 'air', t: 'texture', l: 'vector', v: 'select', s: 'smudge', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
@@ -1341,6 +1817,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveProject(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+  if ((k === 'delete' || k === 'backspace') && S.tool === 'select') { e.preventDefault(); deleteSelected(); return; }
   if (KEYS[k]) { setTool(KEYS[k]); return; }
   if (k === '[' || k === ']') {
     const T = TOOLS[S.tool]; if (T.size == null) return;
@@ -1358,7 +1835,7 @@ document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; 
 function setTool(t) {
   S.tool = t;
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  renderOpts(); syncSliders();
+  renderOpts(); syncSliders(); drawVecUi();
   LS.set('tool', t);
 }
 document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -1405,6 +1882,41 @@ function renderOpts() {
     range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers');
     check('Remplir avec une texture', 'useTex', true);
     if (T.useTex) { texButton(); range('Taille de la texture', 'texScale', 0.25, 4, 0.05, pct); }
+  }
+  const hint = txt => { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = txt; o.appendChild(h); };
+  if (S.tool === 'vector') { check('Pression', 'pSize'); hint('Pause en fin de trait = ligne droite'); }
+  if (S.tool === 'select') {
+    if (!selValid()) hint('Touchez un tracé pour le modifier · double-tape : ajouter / supprimer un point');
+    else {
+      const P = SEL.P, L = SEL.L;
+      // une seule étape d'annulation par réglage
+      let snapped = false;
+      const snap = () => { if (!snapped) { pushVecUndo(L); snapped = true; } };
+      const done = () => { snapped = false; markDirty(); };
+      const lab = document.createElement('label');
+      lab.innerHTML = `<span>Épaisseur</span><input type="range" min="1" max="200" step="1"><span class="val"></span>`;
+      const inp = lab.children[1], val = lab.children[2];
+      inp.value = P.width; val.textContent = P.width;
+      inp.oninput = () => { snap(); P.width = +inp.value; val.textContent = P.width; delete P._s; renderVectorSoon(L); };
+      inp.onchange = done;
+      o.appendChild(lab);
+      const pl = document.createElement('label');
+      pl.innerHTML = `<input type="checkbox"><span>Pression</span>`;
+      pl.children[0].checked = !!P.pressure;
+      pl.children[0].onchange = e => { snap(); P.pressure = e.target.checked; delete P._s; renderVector(L); done(); };
+      o.appendChild(pl);
+      const cb = document.createElement('button');
+      cb.className = 'tb'; cb.title = 'Donner au tracé la couleur choisie';
+      cb.innerHTML = `<span style="width:18px;height:18px;border-radius:50%;border:2px solid #fff;flex:none"></span><span>Couleur actuelle</span>`;
+      cb.firstChild.style.background = S.color; cb.style.gap = '6px';
+      cb.onclick = () => { snap(); P.color = S.color; renderVector(L); done(); };
+      o.appendChild(cb);
+      const db = document.createElement('button');
+      db.className = 'tb'; db.title = 'Supprimer le tracé (Suppr)';
+      db.innerHTML = '<svg><use href="#i-trash"/></svg>';
+      db.onclick = deleteSelected;
+      o.appendChild(db);
+    }
   }
   if (S.tool === 'pick') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Touchez le dessin pour prendre une couleur'; o.appendChild(h); }
   if (S.tool === 'hand') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Glissez pour déplacer, pincez pour zoomer'; o.appendChild(h); }
@@ -1499,6 +2011,7 @@ function setColor(hex, fromOutside = false) {
   if (fromOutside) hsv = rgbToHsv(...hexToRgb(S.color));
   drawColorPop();
   LS.set('color', S.color);
+  if (S.tool === 'select' && SEL) renderOpts();   // pastille « Couleur actuelle »
   document.querySelectorAll('.texBtn canvas').forEach(c => drawTexPreview(c, (TOOLS[S.tool].tex ? TOOLS[S.tool] : TOOLS.texture).tex));
 }
 function addRecent() {
@@ -1639,6 +2152,7 @@ function resizeDoc(nw, nh, ax, ay) {
     }
     g.drawImage(L.canvas, dx, dy);
     old.set(L, L.canvas); swapCanvas(L, c);
+    if (L.vector) translatePaths(L, dx, dy);
   });
   pushUndo({ t: 'resize', old, W: S.W, H: S.H, dx, dy });
   S.W = nw; S.H = nh;
@@ -1736,6 +2250,7 @@ async function serialize(d, asDataUrl) {
   const layers = [];
   for (const L of d.layers) {
     const meta = { name: L.name, visible: L.visible, opacity: L.opacity, locked: L.locked, blend: L.blend };
+    if (L.vector) meta.paths = clonePaths(L.paths);
     meta.png = asDataUrl ? L.canvas.toDataURL('image/png') : await toBlob(L.canvas);
     layers.push(meta);
   }
@@ -1773,6 +2288,7 @@ function nextDocName() {
 // affiche le document actif (calques, historique, vue)
 function showDoc() {
   stage.style.width = S.W + 'px'; stage.style.height = S.H + 'px';
+  SEL = null; SD = null;
   resizeWorkCanvases(); rebuildStage(); renderLayers(); updateUndoBtns();
   applyView(); renderTabs();
 }
@@ -1861,6 +2377,7 @@ async function restore(data) {
     const bmp = await createImageBitmap(src);
     L.ctx.drawImage(bmp, 0, 0);
     bmp.close && bmp.close();
+    if (Array.isArray(m.paths)) { L.vector = true; L.paths = m.paths; renderVector(L); }
     S.layers.push(L);
   }
   S.active = S.layers[clamp(data.active ?? S.layers.length - 1, 0, S.layers.length - 1)];
