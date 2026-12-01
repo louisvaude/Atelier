@@ -78,15 +78,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #tools{position:fixed;left:0;top:var(--headH);bottom:0;width:calc(var(--toolsW) + var(--safe-l));padding:8px 8px calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
   background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;overflow-y:auto;scrollbar-width:none}
 #tools::-webkit-scrollbar{display:none}
-.tool{width:48px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.tool{width:48px;flex:0 1 46px;min-height:32px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .tool.on{background:var(--accent2);color:#fff}
 .tool:active{background:var(--panel2)}
-.vsl{width:30px;flex:1 1 120px;min-height:90px;max-height:200px;position:relative;margin:6px 0;touch-action:none}
+.vsl{width:30px;flex:1 1 120px;min-height:46px;max-height:200px;position:relative;margin:4px 0;touch-action:none}
 .vsl .track{position:absolute;left:11px;width:8px;top:0;bottom:0;border-radius:4px;background:var(--line);overflow:hidden}
 .vsl .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
 .vsl .knob{position:absolute;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translateY(50%)}
 .vsl-lbl{font-size:10px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
-#colorBtn{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none;margin-top:6px}
+#colorBtn{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line),0 0 0 7px var(--panel);flex:none;margin-top:6px;
+  position:sticky;bottom:0;z-index:1}  /* toujours visible, même si la barre doit défiler */
 
 /* ---------- zone de dessin ---------- */
 #viewport{position:fixed;left:calc(var(--toolsW) + var(--safe-l));top:calc(var(--headH) + var(--optsH));right:0;bottom:0;overflow:hidden;touch-action:none;
@@ -194,8 +195,8 @@ input[type=file]{display:none}
   #toolName{order:-2} #layerChipBtn{order:-1;margin-left:0;max-width:130px}
   .tab{max-width:150px;height:34px}
   #tools{padding:6px 5px calc(6px + var(--safe-b)) calc(5px + var(--safe-l));gap:2px}
-  .tool{width:42px;height:42px;border-radius:10px}
-  .vsl{min-height:70px}
+  .tool{width:42px;flex-basis:42px;min-height:32px;border-radius:10px}
+  .vsl{min-height:50px}
   #colorBtn{width:38px;height:38px}
   #opts{gap:12px;padding:0 10px}
   #opts input[type=range]{width:90px}
@@ -205,8 +206,8 @@ input[type=file]{display:none}
 /* écran peu haut (téléphone en paysage) */
 @media (max-height:520px){
   :root{--topH:46px; --optsH:40px}
-  .tool{height:38px}
-  .vsl{min-height:56px;margin:3px 0}
+  .tool{flex-basis:38px;min-height:30px}
+  .vsl{min-height:40px;margin:3px 0}
   #colorBtn{width:36px;height:36px}
 }
 </style>
