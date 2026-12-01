@@ -338,7 +338,7 @@ input[type=file]{display:none}
 <div class="pop" id="texPop">
   <div class="texHead">Textures</div>
   <div id="texGrid"></div>
-  <p>La texture prend la couleur choisie et grandit avec la taille de l'outil ; « Échelle » l'ajuste en plus.</p>
+  <p id="texHint"></p>
 </div>
 
 <div class="pop" id="gridPop">
@@ -423,7 +423,7 @@ const TOOLS = {
   smudge: { name: 'Fondu',      size: 40,  opacity: 0.6,  smooth: 0.3,  pSize: true,  spacing: 0.1 },
   eraser: { name: 'Gomme',      size: 30,  opacity: 1,    hardness: 0.8, smooth: 0.25, pSize: true,  pOp: false, spacing: 0.08 },
   texture:{ name: 'Texture',    size: 60,  opacity: 1,    hardness: 0.6, smooth: 0.3,  pSize: true,  pOp: false, spacing: 0.08, tex: 'papier', scale: 1 },
-  fill:   { name: 'Remplissage', tolerance: 40, allLayers: true, useTex: false },
+  fill:   { name: 'Remplissage', tolerance: 40, allLayers: true, useTex: false, tex: 'papier', texScale: 1 },
   pick:   { name: 'Pipette' },
   hand:   { name: 'Déplacer la vue' },
 };
@@ -1181,7 +1181,7 @@ function floodFill(p) {
     }
     tg.putImageData(im, 0, 0);
     tg.globalCompositeOperation = 'source-in';
-    tg.fillStyle = texPattern(tg, TOOLS.texture.tex, S.color, texScale(), minX, minY);
+    tg.fillStyle = texPattern(tg, T.tex, S.color, T.texScale, minX, minY);
     tg.fillRect(0, 0, bw, bh);
     L.ctx.drawImage(tmp, minX, minY);
     pushUndo({ t: 'px', L, x: minX, y: minY, before });
@@ -1388,7 +1388,7 @@ function renderOpts() {
     const b = document.createElement('button');
     b.className = 'texBtn'; b.title = 'Choisir la texture';
     b.innerHTML = '<canvas width="52" height="52"></canvas><span></span>';
-    const t = TEXTURES.find(x => x.id === TOOLS.texture.tex) || TEXTURES[0];
+    const t = TEXTURES.find(x => x.id === T.tex) || TEXTURES[0];
     b.lastChild.textContent = t.n;
     drawTexPreview(b.firstChild, t.id);
     b.onclick = () => { renderTexPop(); togglePop('#texPop'); };
@@ -1402,8 +1402,8 @@ function renderOpts() {
   if (S.tool === 'smudge') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Étire et mélange les couleurs du calque actif'; o.appendChild(h); }
   if (S.tool === 'fill') {
     range('Tolérance', 'tolerance', 0, 100, 1, v => v); check('Contours de tous les calques', 'allLayers');
-    check('Avec une texture', 'useTex', true);
-    if (T.useTex) texButton();
+    check('Remplir avec une texture', 'useTex', true);
+    if (T.useTex) { texButton(); range('Taille de la texture', 'texScale', 0.25, 4, 0.05, pct); }
   }
   if (S.tool === 'pick') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Touchez le dessin pour prendre une couleur'; o.appendChild(h); }
   if (S.tool === 'hand') { const h = document.createElement('span'); h.style.color = 'var(--muted)'; h.textContent = 'Glissez pour déplacer, pincez pour zoomer'; o.appendChild(h); }
@@ -1426,13 +1426,18 @@ function drawTexPreview(cv, id) {
 }
 function renderTexPop() {
   const grid = $('#texGrid'); grid.innerHTML = '';
+  // la galerie sert à l'outil Texture et au Remplissage, chacun garde sa texture
+  const TT = S.tool === 'fill' ? TOOLS.fill : TOOLS.texture;
+  $('#texHint').textContent = S.tool === 'fill'
+    ? 'La texture prend la couleur choisie ; « Taille de la texture » règle la taille du motif.'
+    : 'La texture prend la couleur choisie et grandit avec la taille de l\'outil ; « Échelle » l\'ajuste en plus.';
   for (const t of TEXTURES) {
     const b = document.createElement('button');
-    b.className = t.id === TOOLS.texture.tex ? 'on' : '';
+    b.className = t.id === TT.tex ? 'on' : '';
     b.innerHTML = '<canvas width="128" height="128"></canvas><span></span>';
     b.lastChild.textContent = t.n;
     drawTexPreview(b.firstChild, t.id);
-    b.onclick = () => { TOOLS.texture.tex = t.id; saveToolPrefs(); closePops(); renderOpts(); };
+    b.onclick = () => { TT.tex = t.id; saveToolPrefs(); closePops(); renderOpts(); };
     grid.appendChild(b);
   }
 }
@@ -1493,7 +1498,7 @@ function setColor(hex, fromOutside = false) {
   if (fromOutside) hsv = rgbToHsv(...hexToRgb(S.color));
   drawColorPop();
   LS.set('color', S.color);
-  document.querySelectorAll('.texBtn canvas').forEach(c => drawTexPreview(c, TOOLS.texture.tex));
+  document.querySelectorAll('.texBtn canvas').forEach(c => drawTexPreview(c, (TOOLS[S.tool].tex ? TOOLS[S.tool] : TOOLS.texture).tex));
 }
 function addRecent() {
   recent = [S.color, ...recent.filter(c => c !== S.color)].slice(0, 8);
